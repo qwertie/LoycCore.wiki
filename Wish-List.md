@@ -25,7 +25,7 @@ It would be neat if someone could adapt at least three GUI libraries to a single
 
 As a separate matter, I'd like to see a slick new GUI library that 
 
-- Has a fully automated animation system so that common operations are animated with little or no effort form the developer, e.g.
+- Has a fully automated animation system so that common operations are animated with little or no effort from the developer, e.g.
   - "expanding" a list box item into a view/edit screen for that item
   - when sorting a list or adding/removing an item, the old list animates into the new list
   - return of the Mac: when pressing a shortcut key, the applicable toolbar item and/or menu flashes briefly
@@ -44,6 +44,8 @@ The best system I know of so far is Update Controls. However, its debugging feat
 
 ### Modernizing old APIs
 
-There's a ton of old .NET APIs with odd and crufty interfaces that Microsoft refuses to update. Notably there are a *crapton* of `XyzCollection` classes that hold `Xyz` objects but do not implement `IList<Xyz>` and in many cases do not even implement `IEnumerable<Xyz>`. Some of these are read-only but implement `IList`; others are read-write but do _not_ implement `IList`. It's a mess. Something should be done about it.
+There's a ton of old .NET APIs with odd and crufty interfaces that Microsoft refuses to update. For example, there are a *crapton* of `XyzCollection` classes that hold `Xyz` objects but do not implement `IList<Xyz>` and in many cases do not even implement `IEnumerable<Xyz>`. Some of these are read-only but implement `IList`; others are read-write but do _not_ implement `IList`. It's a mess. Something should be done about it.
+
+ADO.NET needs updates too (the newer alternatives are enormous; ADO.NET remains the best fit for simple jobs.)
 
 The reflection library is certainly ripe for modernization, although mostly the ball is in MS's court (no one else can eliminate the inefficiencies in the current Reflection libraries, for example). But perhaps it would be possible to modernize the reflection APIs to make them easier to use and more _general_ (e.g. the standard reflection APIs, which can only manipulate runnable code, should be nearly identical to APIs for manipulating code purely as data, e.g. Cecil--there should be a set of common interfaces for both.)
