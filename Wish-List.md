@@ -4,7 +4,7 @@ Features that I want as a programmer. Some of these features belong in LoycCore,
 
 Given a method like
 
-   void Foo(string title = "", int size = 100, string[] files = null);
+    void Foo(string title = "", int size = 100, string[] files = null);
 
 There should be a feature in the Loyc Libraries that
 
@@ -40,7 +40,7 @@ As a separate matter, I'd like to see a slick new GUI library that
 
 Primarily useful for GUIs but also useful for nontraditional databases, declarative reactive programming means that you "declare" the value of "dependent variables" in terms of other variables, including possibly in terms of queries on collections. Often, dependent variables are GUI states such as the contents of a list box or whether a button is enabled or not. When the dependencies change, the "dependent variables" change automatically, in contrast to the traditional push model where change propagation happens manually.
 
-The best system I know of so far is Update Controls. However, its debugging features (which I wrote myself) are limited, and it has a scalability problem whenever collections are involved (in two parts: (1) collections are always modeled as if they were single variables, so any situation with large collections is inefficient, and (2) change propagation is unstoppable which exacerbates the first problem). A third issue is that it is very "magical" and relies on hidden global state to set up relationships between parts of an application. The last issue is probably best solved by having some kind of support in the programming language.
+The best system I know of so far is Update Controls. However, its debugging features (which I wrote myself) are limited, and it has a scalability problem whenever collections are involved (in two parts: (1) collections are always modeled as if they were single variables, so any situation with large collections is inefficient, and (2) change propagation is unstoppable which exacerbates the first problem). A third issue is that it is very "magical" and relies on hidden global state to set up relationships between parts of an application. The last issue is probably best solved by having some kind of support in the programming language, or via macros.
 
 ### Modernizing old APIs
 
