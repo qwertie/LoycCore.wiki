@@ -13,6 +13,12 @@ There should be a feature in the Loyc Libraries that
 
 Basic customizations to the GUI could be supported via attributes.
 
+### Simulation
+
+The [Ambient Service Pattern](http://www.codeproject.com/Articles/101411/DI-and-Pervasive-services) makes it possible to improve or replace standard services like file access. Sadly the .NET BCL mostly does not use this pattern, but we could create parallel APIs that are extensible and replaceable.
+
+File access should have a "simulation" mode that lets a programmer find out what his program will do to the file system (renames, deletions, creations) without actually doing it.
+
 ### GUI interfaces
 
 It would be neat if someone could adapt at least three GUI libraries to a single common interface, so that it is possible to use the _same_ code to create, inspect, and manipulate widgets from different GUI libraries.
