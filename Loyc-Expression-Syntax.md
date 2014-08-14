@@ -496,12 +496,12 @@ I don't think we can expect those ignorant programmers to stop mutilating our co
 
 If a line of LES code begins with a period followed by a space or a tab, the LES lexer recognizes that as equivalent to a tab. Multiple tabs and/or spaces after the dot are treated the same as a single space. So the above code can now be written as follows:
 
-   def foo(x):
-   . if x > 0:
-   . . success()
-   . logify(x)
-   . def subfunction(y):
-   . . ...
+    def foo(x):
+    . if x > 0:
+    . . success()
+    . logify(x)
+    . def subfunction(y):
+    . . ...
 
 All of the crappy software that eliminates spaces will almost certainly leave this code unchanged.
 
@@ -535,22 +535,22 @@ is
 
 LES supports the following kinds of literals:
 
-* 32-bit integers, e.g. -26. Note that the parser treats '-' as part of the literal itself (if it makes sense to do so), rather than as an operator, unless you add a space between '-' and the number. LES supports hex notation (-0x1A) and binary notation (-0b11010). Also, you can put underscores in the number, e.g. `1_000_000`.
-* 32-bit unsigned integers, e.g. 1234u or 0xFFFF_FFFFU
-* 64-bit integers, e.g. 1234L
-* 64-bit unsigned integers, e.g. 1234uL
-* Double-precision floats, e.g. 18.0 or 18d
-* Single-precision floats, e.g. 18.0f or 18f. Hex literals are also supported, e.g. 0xABp12
-* Booleans: @true and @false
-* Void: @void
-* Characters, e.g. 'a' or '\n'. Characters are Unicode, but under .NET, characters are limited to 16 bits. Hopefully proper 21-bit Unicode characters can be supported somehow, someday.
-* Strings, e.g. "é" or "ĉheap". LES does not support C# `@"verbatim"` strings; instead, it supports triple-quoted strings using either `'''three single quotes'''` or `"""three double quotes"""`.
-* Symbols, e.g. @@foo or @@`BAM!` (see below)
+* 32-bit integers, e.g. `-26`. Note that the parser treats '-' as part of the literal itself (if it makes sense to do so), rather than as an operator, unless you add a space between '-' and the number. LES supports hex notation (-0x1A) and binary notation (-0b11010). Also, you can put underscores in the number, e.g. `1_000_000`.
+* 32-bit unsigned integers, e.g. `1234u` or `0xFFFF_FFFFU`
+* 64-bit integers, e.g. `1234L`
+* 64-bit unsigned integers, e.g. `1234uL`
+* Double-precision floats, e.g. `18.0` or `18d`
+* Single-precision floats, e.g. `18.0f` or `18f`. Hex literals are also supported, e.g. `0xABp12`
+* Booleans: `@true` and `@false`
+* Void: `@void` (refers to `@void.Value` in Loyc.Essentials.dll)
+* Characters, e.g. `'a'` or `'\n'`. Characters are Unicode, but under .NET, characters are limited to 16 bits. Hopefully proper 21-bit Unicode characters can be supported somehow, someday.
+* Strings, e.g. `"é"` or `"ĉheap"`. LES does not support C# `@"verbatim"` strings; instead, it supports triple-quoted strings using either `'''three single quotes'''` or `"""three double quotes"""`.
+* Symbols, e.g. `@@foo` or ``@@`BAM!` `` (see below)
 * null, denoted `@null`, which (in the context of .NET) has no data type.
 
 There is no literal notation for arrays or tuples (note that a tuple such as (1, "two") is not a "literal"; it is a Loyc tree that some programming languages may or may not interpret as a tuple.) More literal types will probably be added in the future (such as unlimited-size integers, 8-bit and 16-bit ints, byte array literals).
 
-A few languages, including Ruby and LISP, have a symbol data type; symbols are singleton strings, and they are implemented by the `Symbol` class in Loyc.Essentials. Symbols have a performance advantage over strings in many cases. The advantage of symbols is that you never have to compare the _contents_ of two Symbols. Since each `Symbol` is unique, two `Symbol` references are equal if and only if they point to the same heap object. [Loyc.Essentials](https://github.com/qwertie/LoycCore/wiki/Loyc.Essentials) allows derived classes of `Symbol` and "private" symbol pools, but LES supports only global symbols. Symbols are a [useful alternative to enums](http://www.codeproject.com/Articles/34753/Symbols-as-extensible-enums).
+A few languages, including Ruby and LISP, have a symbol data type; symbols are singleton strings, and they are implemented by the `Symbol` class in Loyc.Essentials. Symbols have a performance advantage over strings in many cases. The advantage of symbols is that you never have to compare the _contents_ of two Symbols. Since each `Symbol` is unique, two `Symbol` references are equal if and only if they point to the same heap object. [[Loyc.Essentials]] allows derived classes of `Symbol` and "private" symbol pools, but LES supports only global symbols. Symbols are a [useful alternative to enums](http://www.codeproject.com/Articles/34753/Symbols-as-extensible-enums).
 
 All three of the syntaxes for strings produce the same data type (System.String), and the two kinds of triple-quoted strings are otherwise identical. Double-quoted strings like `"this one"` must be entirely written on a single line, while triple-quoted strings can span an unlimited number of lines.
 
