@@ -130,7 +130,7 @@ and it actually means:
 
 which, in turn, is shorthand for:
 
-    if(@#==(a, null), @`#{}`( b(); ), else, @`#{}`( c(); ));
+    if(@==(a, null), @`{}`( b(); ), else, @`{}`( c(); ));
 
 All three inputs are parsed into the same Loyc tree.
 
@@ -192,7 +192,7 @@ If you write a list of expressions inside parenthesis as in (a, b), it's called 
 
 If you write `(a)`, it's not a tuple, it's equivalent to `a` by itself. However, `(a,)` is parsed as `#tuple(a)` and `()` is parsed as `#tuple()`. `(a, b,)` is still parsed as `#tuple(a, b)`.
 
-Historical footnote: originally I represented parenthesis explicitly. So `(x)+(y)` was actually a different Loyc tree from `x + y`. Specifically, parenthesis were treated as a call to a function with a zero-length name (a.k.a. the missing symbol).
+Historical footnote: originally I represented parenthesis explicitly. So `(x)+(y)` was actually a different Loyc tree from `x + y`. Specifically, parenthesis were treated as a call to a function with a zero-length name (a.k.a. the missing symbol). Now the parenthesis are still recorded in the Loyc tree, but as a special "#trivia" attribute which is not required to be preserved between serializations to text.
 
 ## LES's dirty little secret: space sensitivity ##
 
