@@ -1,4 +1,4 @@
-This assembly contains miscellaneous code that is not considered universal enough to be in [Loyc.Essentials], or classes that depend on [Loyc.Collections] and/or [Loyc.Syntax]. Some of the stuff in here is old and should be removed.
+This assembly contains miscellaneous code that is not considered universal enough to be in [[Loyc.Essentials]], or classes that depend on [[Loyc.Collections]] and/or [[Loyc.Syntax]]. A couple of things in here are old and should be removed.
 
 Currently, the most useful stuff in here is probably the Geometry code:
 
