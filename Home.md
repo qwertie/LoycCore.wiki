@@ -1,6 +1,4 @@
-For now, please visit http://loyc.net.
-
-http://core.loyc.net should be created soon for just the Core Libraries.
+The home page of the Loyc Core Libraries is http://core.loyc.net. See also http://loyc.net.
 
 ## Project List
 
