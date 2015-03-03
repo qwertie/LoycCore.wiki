@@ -317,7 +317,7 @@ There's no warning on "else" because it is not located at the beginning of the l
 
 ## Precedence rules ##
 
-The rules are presently documented in [LesPrecedence.cs](https://github.com/qwertie/Loyc/blob/master/Src/Loyc.Syntax/LES/LesPrecedence.cs).
+The rules are presently documented in [LesPrecedence.cs](https://github.com/qwertie/Loyc/blob/master/Core/Loyc.Syntax/LES/LesPrecedence.cs).
 
 ## Attributes ##
 
