@@ -1,5 +1,3 @@
-[TOC]
-
 ## Introduction
 
 A major part of my plans for Loyc is the concept of an "interchange format" for source code. In three words, the concept is "XML for code"--a general representation of syntax trees for any language. The interchange format will:
@@ -10,7 +8,7 @@ A major part of my plans for Loyc is the concept of an "interchange format" for 
 
 Let me be clear, I do not advocate XML as an interchange format. In fact, I find XML's syntax extremely annoying! If I have to type "`&lt;`"  one more time I could scream. Rather, I want to create a standard language for describing syntax trees, just as XML or JSON is used to describe data. (In fact, my language could be useful for describing data too, just like [s-expressions](http://en.wikipedia.org/wiki/S-expressions) can describe data, although that is not its main purpose).
 
-The key concept for representing code from different programming languages is the Loyc tree. "Loyc tree" refers both to the conceptual structure that I have invented, and to its _in-memory_ representation. An interchange format (typically [LES] or [EC#](Ecs)) will allow Loyc trees to be converted to plain text and vice versa.
+The key concept for representing code from different programming languages is the Loyc tree. "Loyc tree" refers both to the conceptual structure that I have invented, and to its _in-memory_ representation. An interchange format (typically [LES](Loyc Expression Syntax) or [EC#](https://github.com/qwertie/Loyc/wiki/Enhanced-C%23)) will allow Loyc trees to be converted to plain text and vice versa.
 
 Every node in a Loyc tree is one of three things:
 
@@ -43,7 +41,7 @@ Tuples like `(a, b)` have special syntax in EC# and LES and are stored as calls 
 
 ## Loyc trees: text representation ##
 
-Obviously, a text format is needed for Loyc trees. However, I think I can do better than just an interchange format, so I have a plan to make LES into both an interchange format and a general-purpose programming language in its own right. The interchange format is called [LES], and the programming language (which does not exist yet) will called [LEL].
+Obviously, a text format is needed for Loyc trees. However, I think I can do better than just an interchange format, so I have a plan to make LES into both an interchange format and a general-purpose programming language in its own right. The interchange format is called [LES](Loyc Expression Syntax), and the programming language (which does not exist yet) will called [LEL](https://github.com/qwertie/Loyc/wiki/Loyc-Expression-Language).
 
 Since LES can represent syntax from any language, I thought it was sensible to design it with no keywords. So tentatively, LES has no reserved words whatsoever, and is made almost entirely of "expressions". But "expressions" support a type of syntactic sugar called "superexpressions", which resemble keyword-based statements in several other languages.
 
@@ -75,7 +73,7 @@ Again, `[en]` is an attribute. Whereas plain C# allows attributes only on declar
 
 In this case, one could imagine writing a compiler extension that helps do internationalization. You could define `[en]` to mean that the text is in English and needs to be translated to all other supported languages. Again, that's not something that EC# will support directly--it's a feature somebody might add. (Note: I'd probably support translations in a different way, using an attribute on the function being called rather than at the call site. But both approaches might be useful.)
 
-Please see the [LES] and [EC#](Ecs) pages for more information.
+Please see the [LES](Loyc Expression Syntax) and [EC#](https://github.com/qwertie/Loyc/wiki/Enhanced-C%23) pages for more information.
 
 ## Node styles and trivia attributes ##
 
@@ -117,7 +115,7 @@ For C# I have chosen a Loyc tree representation that closely mimics the original
 | `class List<T> : IList<T> { }` | ``#class(#of(List,T), #(#of(IList,T)), @`{}`());`` | `#class List!T #(IList!T) { };` |
 | `x = (int)y;`           | `@=(x, #cast(y, #int32));`     | `x = #cast(y, #int32);` |
 
-As you can see, there's a clear and obvious relationship between the Loyc tree and the original source code (read [LES] to understand the second notation better). Most keywords are represented by `#` plus the keyword name (I'm translating "int" as "#int32", however, which makes sense as a standard name common to all programming languages, or at least, all programming languages that support 32-bit integers.) At one time, operators were named with `#` plus the operator name, but I [reconsidered](http://loyc.net/2014/in-operator-names-to-be-removed.html).
+As you can see, there's a clear and obvious relationship between the Loyc tree and the original source code (read [LES](Loyc Expression Syntax) to understand the second notation better). Most keywords are represented by `#` plus the keyword name (I'm translating "int" as "#int32", however, which makes sense as a standard name common to all programming languages, or at least, all programming languages that support 32-bit integers.) At one time, operators were named with `#` plus the operator name, but I [reconsidered](http://loyc.net/2014/in-operator-names-to-be-removed.html).
 
 Occasionally, it is not possible (or, I felt, not ideal) to use the original keyword. For example, C# has two unrelated statements that are both called "using":
 
