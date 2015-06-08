@@ -11,7 +11,7 @@ LES is designed to look like "typical" programming languages. Here is an example
       return result;
     };
 
-The above code uses a feature called "superexpressions" to make it more readable. The same code can be written equivalently as 
+The above code uses a feature called "superexpressions" to make it more readable. The same code can be written without superexpressions as 
 
     [#static] fn(factorial(x::int)::int, {
       var(result = 1);
@@ -19,7 +19,7 @@ The above code uses a feature called "superexpressions" to make it more readable
       return(result);
     });
 
-Or in "pure prefix notation", like this
+Or it can be written in "pure prefix notation", which uses `@identifiers-with-at-signs` instead of infix operators:
 
     [#static] fn(@::(factorial(@::(x,int)),int), @`{}`(
       var(@=(result, 1)),
