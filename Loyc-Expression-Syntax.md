@@ -49,7 +49,7 @@ The C# code, in turn, looks like this when printed as LES code:
         #return(result);
     });
 
-
+![](LesExample.png)
 
 ## Design goals ##
 
