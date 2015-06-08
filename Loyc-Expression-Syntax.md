@@ -2,7 +2,7 @@ I originally introduced LES, LLLPG and Loyc trees with a [CodeProject article](h
 
 LES is simply a textual representation of [[Loyc trees]], nothing more. In other words, it's an AST interchange format (AST = Abstract Syntax Tree), and a way of representing syntax independently of semantics. In comparison with the syntax trees inside most compilers, Loyc trees are designed to have an almost LISP-like simplicity. Meanwhile, the LES language is designed to resemble popular modern languages like C, Rust, and Python, while remaining fairly simple (in terms of parser size) and concise.
 
-LES is designed to look like code in other programming languages. Here is an example of LES code:
+LES is designed to look like "typical" programming languages. Here is an example of LES code:
 
     [#static] fn factorial(x::int)::int {
       var result = 1;
