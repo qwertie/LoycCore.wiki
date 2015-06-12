@@ -144,7 +144,7 @@ These rules are sometimes in conflict, so if two people both try to define mappi
 
 ## Using Loyc trees in .NET ##
 
-You can create Loyc trees programmatically using the `LNodeFactory` class. You have to provide a "source file" object that will be associated with each of the nodes created by the factory; since you are creating nodes programmatically, just use `EmptySourceFile.Default` or create a `new EmptySourceFile("my source file's name")`. (The source file name may be used later to display error messages, if necessary, that are related to the nodes that you created.)
+You can create Loyc trees programmatically using the [`LNodeFactory`](http://loyc.net/doc/code/classLoyc_1_1Syntax_1_1LNodeFactory.html) class. You have to provide a "source file" object that will be associated with each of the [`LNode`s](http://loyc.net/doc/code/classLoyc_1_1Syntax_1_1LNode.html) created by the factory; since you are creating nodes programmatically, just use `EmptySourceFile.Default` or create a `new EmptySourceFile("my source file's name")`. (The source file name may be used later to display error messages, if necessary, that are related to the nodes that you created.)
 
 An `LNodeFactory` is often named `F`:
 
