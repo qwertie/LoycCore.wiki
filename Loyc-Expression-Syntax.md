@@ -142,7 +142,7 @@ Comments in LES work like C#, C++, Java, and many other languages:
 
     /* Multi-line comments can be /* nested */ as you see here. */
 
-Eventually I plan to embed comments in the Loyc tree returned from the parser, as attributes. But that's still on the drawing board.
+Comments can be embeded in Loyc trees, but they are not yet recorded by the LES and EC# parsers.
 
 ## Expressions & superexpressions ##
 
