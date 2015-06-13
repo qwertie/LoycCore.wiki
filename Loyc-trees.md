@@ -110,7 +110,7 @@ For C# I have chosen a Loyc tree representation that closely mimics the original
 | `x = y + 1;`            | `@=(x, @+(y, 1));`              | `x = y + 1;`                      |
 | `switch (c) { case '1': break; }` | ``#switch(c, @`{}`(#case('1'), #break));`` | `#switch c { #case '1'; #break; }` |
 | `public string name = "John Doe";` | `[#public] #var(#string, @=(name, "John Doe"));` | `[#public] #var #string name = "John Doe";` |
-| `int Square(int x) { return x*x; }` | ``#def(#int32, Square, #(#var(#int32, x)), @`{}`(#return(@*(x, x))));`` | `#def #int32 Square #(#var #int32 x) { return x * x; };` |
+| `int Square(int x) { return x*x; }` | ``#fn(#int32, Square, #(#var(#int32, x)), @`{}`(#return(@*(x, x))));`` | `#fn #int32 Square #(#var #int32 x) { return x * x; };` |
 | `class Point { public int X, Y; }` | ``#class(Point, #(), @`{}`([#public] #var(#int32, x, y)));`` | `#class Point #() { [#public] #var #int32 x y; };` |
 | `class List<T> : IList<T> { }` | ``#class(#of(List,T), #(#of(IList,T)), @`{}`());`` | `#class List!T #(IList!T) { };` |
 | `x = (int)y;`           | `@=(x, #cast(y, #int32));`     | `x = #cast(y, #int32);` |
@@ -136,7 +136,7 @@ Obviously, it's important to use a consistent mapping. While I have chosen `#var
 
 The following guidelines should be followed to design a mapping:
 
-- The Loyc tree should resemble the original code. For example, notice how `#var(Foo, x = -1)` resembles `Foo x = -1`, and `#def(#void, f(), {})` resembles `void f() {}`.
+- The Loyc tree should resemble the original code. For example, notice how `#var(Foo, x = -1)` resembles `Foo x = -1`, and `#fn(#void, f(), {})` resembles `void f() {}`.
 - The Loyc tree should be consistent between languages, if this is easy to achieve. An example of this is using `#int64` rather than `#long` in C# to represent a 64-bit integer. In the future I'll define [Standard Imperative Language] as an "anchor" for future mappings. If SIL contains a construct that is semantically identical to a construct in language X, then language X's mapping should use the SIL construct, rather than inventing a new construct that means the same thing. Sometimes this rule will override rule #1.
 - The tree should be easy to interpret after it is parsed. When I used `#import` to represent the `using` directive, I was favoring this rule over rule #1. On the other hand, I violated this rule slightly for variable declarations. Although the variable name is always stored in the second argument (or Nth argument for multi-variable declarations), you must check if the second argument calls `=` or not. If it does, the variable name is stored inside the call to `=`. This complication was a pain point (I felt there was no ideal solution), which perhaps I will write about later (actually I'm reconsidering the decision now). But, unless you have a specific reason to violate this rule, try to ensure that interpreting the tree is easy.
 
