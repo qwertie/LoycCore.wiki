@@ -408,7 +408,7 @@ There will be no need to "turn on" this style; it will be on by default, and you
 
 So here's how it'll work. When LES starts parsing, it'll be in "indent-sensitive mode", a.k.a. ISM, a.k.a. "Python mode". Inside (parenthesis), {braces}, or [square brackets], LES switches to WSA or "whitespace agnostic" mode. Neither mode ignores whitespace completely, but WSA does not allow blocks to be started (or continued) with a colon and it requires statements to be separated by semicolons.
 
-If you prefer C-style code, mostly you can ignore ISM, because you can still use braces and end your statements with semicolons in ISM.
+If you prefer C-style code, mostly you can ignore ISM, because you can still use braces, and your statements must end with semicolons anyway.
 
 ### A colon starts a braced block ###
 
