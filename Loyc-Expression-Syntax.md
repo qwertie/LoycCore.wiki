@@ -322,47 +322,31 @@ Note that this danger would be _caused_ by the parser's ignorance of whitespace,
 
 So I've decided to fix the problem by making the parser even more space-aware (note, the following plan is **not yet implemented**; newlines are currently ignored).
 
-Specifically, the parser will produce a warning if you continue a statement without giving some indication that you _intended_ to continue the statement. Specifically, when a new expression starts on a new line, and it's not the first expression in the statement, it must either 
-
-1. Be indented compared to the first expression, or
-2. Be prefixed with a colon (:)
+Specifically, the parser will produce a warning if you continue a statement without giving some indication that you _intended_ to continue the statement. Specifically, when a new expression starts on a new line, and it's not the first expression in the statement, it must be indented compared to the first expression.
 
 The parser produces a warning if these conditions are not met. So the following statement, for example, will produce a warning:
 
     if c
       a() // Warning: possibly missing semicolon. 
-    else  // Use «:else» if you want to continue the statement.
+    else  // You should indent if you want 'else' to be a child of 'if'
       b();
 
-Furthermore, for the sake of consistency with "Python mode" as explained below, the parser will actually act as though a semicolon were present. Therefore, this code is interpreted as two statements, `if(c, a())` and `else(b())`.
+If the parser is currently in WSA mode (i.e. inside at least one pair of braces or brackets), it will print a warning but parse this as a single statement. If the parser is in "Python" mode (outside all braces and brackets), it will print a warning and proceed with the assumption that this is two separate statements.
 
-Here's a couple of examples where a warning has been avoided using indentation or a colon:
+In this example a warning has been avoided with indentation:
 
-    {
-      if c {
+    while x > 0
         foo();
-      }
-      :else {
-        bar();
-      }
 
-      while x > 0
-        foo();
+The following statement does not produce a warning:
+
+    if c {
+      a();
+    } else {
+      b();
     }
 
-The following statements do not produce warnings:
-
-    {
-      if c {
-        a();
-      } else {
-        b();
-      }
-      x =
-      y = 0;
-    }
-
-There's no warning on "else" because it is not located at the beginning of the line, or in other words, because "}" is not the beginning of an expression. Similarly, in the second case "y" is not the beginning of an expression, so there is no warning about it and no need to use ":". In fact, you are not _allowed_ to use a colon either; for the purpose of statement continuation, a colon can only appear at the end of an expression and the beginning of a line.
+There's no warning on "else" because it is not located at the beginning of the line.
 
 ## Precedence rules ##
 
@@ -450,14 +434,12 @@ This is still equivalent to enclosing `return 7` in braces. If you want to write
     if c: stuff();
       return 7;
 
-you can do that, but either
+you can do that, but stuff() must end with a semicolon in order to make it clear that stuff() and etc() are two separate statements, otherwise you'll get a warning that a semicolon was assumed.
 
-1. stuff() must end with a semicolon in order to make it clear that stuff() and etc() are two separate statements, or
-2. `return 7` must start with a colon (`:return 7`) in order to make it clear that you want to continue the superexpression.
+You _are_ allowed to use a colon to open two blocks in the same line. Any statements indented after the second colon are considered to be children of the innermost block.
 
-You are not allowed to use a colon to open two blocks in the same line:
-
-    if c: if d: illegal(); // Error: cannot use a colon (:) twice on the same line
+    if c: if d:
+        ok();
 
 ### Colon is also used for continuation ###
 
@@ -483,9 +465,9 @@ Since "else" is not a keyword, there's no way for the parser to know that "else"
     :else:
       return
 
-Now the two parts have been joined into a single statement (equivalent to `if(c, { Proceed() }, else, { return });`)
+A colon after an unindent merges the statement that follows into the previous statement (equivalent to `if(c, { Proceed() }, else, { return });`)
 
-### Semicolons can usually be left out ###
+### Semicolons should not be left out ###
 
 Remember how I explained that the parser produces a warning if you forget a semicolon? Well, the same logic can be used to insert a semicolon automatically, without producing a warning. So
 
