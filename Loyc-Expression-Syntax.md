@@ -63,15 +63,15 @@ My goals are:
 
 To illustrate the complexity of LES, I cite these line counts (including comments, not including standard lexer/parser base class and number-parsing helpers (in the `G` class) that are shared with the EC# parser):
 
-* Lexer grammar ([LLLPG](http://www.codeproject.com/Articles/664785/A-New-Parser-Generator-for-Csharp)): 213 lines of LES (Python mode not yet implemented)
-* Lexer helper code & value parsers: 783 lines of C#
-* TokensToTree stage-two parser: 163 lines of C# (this is an intermediate stage that groups tokens inside parenthesis, braces, and square brackets. It is designed to be re-used directly by other parsers)
-* IndentTokenGenerator (Python mode): over 300 lines, but it's general purpose; a purpose-built scanner might be much simpler.
-* Parser grammar (LLLPG): 197 lines of LES
-* Parser helper code: 371 lines of C#
-* Total: 1727 lines
+* Lexer grammar ([LLLPG](http://www.codeproject.com/Articles/664785/A-New-Parser-Generator-for-Csharp)): 215 lines of LES
+* Lexer helper code & value parsers: 666 lines of C#
+* TokensToTree stage-two parser: 117 lines of C# (this is an intermediate stage that groups tokens inside parenthesis, braces, and square brackets. It is designed to be re-used directly by other parsers)
+* IndentTokenGenerator (for Python mode): over 300 lines, including a general-purpose base class designed for languages as varied as Python and Haskell. A single-purpose scanner would have been simpler.
+* Parser grammar (LLLPG): 201 lines of LES
+* Parser helper code: 263 lines of C#
+* Total: 1462 lines + extra for Python mode
 
-Obviously this is far from the smallest parser in the world, but it's in the same ballpark as XML. LLLPG expands the 410 lines of grammar code to 2066 lines of C#.
+Obviously this is far from the smallest parser in the world, but it's in the same ballpark as XML. LLLPG expands the 416 lines of grammar code to 2270 lines of C#.
 
 ## Statements & expressions ##
 
