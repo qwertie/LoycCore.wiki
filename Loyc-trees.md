@@ -153,15 +153,15 @@ You can create Loyc trees programmatically using the [`LNodeFactory`](http://loy
 An `LNodeFactory` is often named `F`:
 
 ~~~C#
-    LNodeFactory F = new LNodeFactory(new EmptySourceFile("Foo.cs"));
+LNodeFactory F = new LNodeFactory(new EmptySourceFile("Foo.cs"));
  
-    // Create a call to foo(xyz, 123)
-    LNode callFoo = F.Call("foo", F.Id("xyz"), F.Literal(123));
+// Create a call to foo(xyz, 123)
+LNode callFoo = F.Call("foo", F.Id("xyz"), F.Literal(123));
  
-    // Create a method definition: void foo(int x, string y) { return; }
-    LNode fooDecl = F.Def(F.Void, F.Id("foo"), 
-                          F.Tuple(F.Var(F.Int32, F.Id("x")), F.Var(F.String, F.Id("y"))),
-                          F.Braces(F.Call(S.Return)));
+// Create a method definition: void foo(int x, string y) { return; }
+LNode fooDecl = F.Def(F.Void, F.Id("foo"), 
+                      F.Tuple(F.Var(F.Int32, F.Id("x")), F.Var(F.String, F.Id("y"))),
+                      F.Braces(F.Call(S.Return)));
 ~~~
 
 An easier way to create nodes is to parse LES code, although this can be costly because it happens at runtime. Call `LesLanguageService.Value.ParseSingle("your expression here;")` to parse a string into a Loyc tree. Once EC# is a viable programming language, you'll be able to use code quotes to produce Loyc trees at compile-time; most likely, quoted code will end up using `LNodeFactory` behind the scenes.
@@ -250,23 +250,23 @@ Argument lists are stored in [RVList data structures](http://www.codeproject.com
 Occasionally a "splicing" operation is useful:
 
 ~~~C#
-    public CallNode WithSplicedArgs(int index, LNode from, Symbol listName)
-    public CallNode WithSplicedArgs(LNode from, Symbol listName)
-    public LNode WithSplicedAttrs(int index, LNode from, Symbol listName)
-    public LNode WithSplicedAttrs(LNode from, Symbol listName)
-    public static LNode MergeLists(LNode node1, LNode node2, Symbol listName)
+ public CallNode WithSplicedArgs(int index, LNode from, Symbol listName)
+ public CallNode WithSplicedArgs(LNode from, Symbol listName)
+ public LNode WithSplicedAttrs(int index, LNode from, Symbol listName)
+ public LNode WithSplicedAttrs(LNode from, Symbol listName)
+ public static LNode MergeLists(LNode node1, LNode node2, Symbol listName)
 ~~~
 
 "Splicing" refers to conditionally inserting the arguments of one node into another node, if the node calls an identifier with a particular `Name`. For example, if `fooCall` represents the code `foo(10, 11, 12)` and `child` represents the call `#splice(1, 2, 3)` then 
 
 ~~~C#
-    list.WithSplicedArgs(0, child, S.Splice);
+ list.WithSplicedArgs(0, child, S.Splice);
 ~~~
 
 Returns `foo(1, 2, 3, 10, 11, 12)` (S.Splice refers to the `#splice` symbol). On the other hand, if `child` represents the statement `x += y` (which is equivalently written as a call to `+=`, i.e. ``@`+=`(x, y)``), then 
 
 ~~~C#
-    list.WithSplicedArgs(0, child, S.Splice);
+ list.WithSplicedArgs(0, child, S.Splice);
 ~~~
 
 Returns `foo(x += y, 10, 11, 12)`. The point is, a splice operation inserts the arguments only if the node has the specified `Name`. In the first case the name matched, so splicing occurred, while in the second case there was no match; the `Name` of `x += y` is `+=`, so the splicing function simply inserts the node itself.
@@ -274,22 +274,22 @@ Returns `foo(x += y, 10, 11, 12)`. The point is, a splice operation inserts the 
 You can also convert a single `LNode` into a list of nodes or vice versa, using these extension methods:
 
 ~~~C#
-    /// <summary>Interprets a node as a list by returning <c>block.Args</c> if 
-    /// <c>block.Calls(listIdentifier)</c>, otherwise returning a one-item list 
-    /// of nodes with <c>block</c> as the only item.</summary>
-    public static RVList<LNode> AsList(this LNode block, Symbol listIdentifier)
-    {
-    	return block.Calls(listIdentifier) ? block.Args : new RVList<LNode>(block);
-    }
+/// <summary>Interprets a node as a list by returning <c>block.Args</c> if 
+/// <c>block.Calls(listIdentifier)</c>, otherwise returning a one-item list 
+/// of nodes with <c>block</c> as the only item.</summary>
+public static RVList<LNode> AsList(this LNode block, Symbol listIdentifier)
+{
+    return block.Calls(listIdentifier) ? block.Args : new RVList<LNode>(block);
+}
     
-    /// <summary>Converts a list of LNodes to a single LNode by using the list 
-    /// as the argument list in a call to the specified identifier, or, if the 
-    /// list contains a single item, by returning that single item.</summary>
-    /// <param name="listIdentifier">Target of the node that is created if <c>list</c>
-    /// does not contain exactly one item. Typical values of this parameter 
-    /// include "{}" and "#splice".</param>
-    public static LNode AsLNode(this RVList<LNode> list, Symbol listIdentifier)
-    {
-    	return list.Count == 1 ? list[0] : LNode.Call(listIdentifier, list, SourceRange.Nowhere);
-    }
+/// <summary>Converts a list of LNodes to a single LNode by using the list 
+/// as the argument list in a call to the specified identifier, or, if the 
+/// list contains a single item, by returning that single item.</summary>
+/// <param name="listIdentifier">Target of the node that is created if <c>list</c>
+/// does not contain exactly one item. Typical values of this parameter 
+/// include "{}" and "#splice".</param>
+public static LNode AsLNode(this RVList<LNode> list, Symbol listIdentifier)
+{
+    return list.Count == 1 ? list[0] : LNode.Call(listIdentifier, list, SourceRange.Nowhere);
+}
 ~~~
