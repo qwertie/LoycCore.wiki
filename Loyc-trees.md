@@ -84,16 +84,18 @@ For information that doesn't fit in the 8 bits available, you can use "unprintab
 
 Probably the most important use of trivia attributes is to denote comments. My plan is that when my parsers are complete, comments like
 
-    :::C#
+~~~C#
     // Before
     result = /* in the middle */ Func(); // after
+~~~
 
 will be represented using the following Loyc tree:
 
-    :::C#
+~~~
     [#trivia_SLCommentBefore(" Before")]
     [#trivia_SLCommentAfter(" after")]
     result = ([#trivia_MLCommentBefore(" in the middle ")] Func());
+~~~
 
 `#trivia_SLCommentBefore` and `#trivia_SLCommentAfter` are for single-line comments, while `#trivia_MLCommentBefore` and `#trivia_MLCommentAfter` are for multi-line comments.
 
@@ -120,9 +122,10 @@ As you can see, there's a clear and obvious relationship between the Loyc tree a
 
 Occasionally, it is not possible (or, I felt, not ideal) to use the original keyword. For example, C# has two unrelated statements that are both called "using":
 
-    :::C#
+~~~C#
     using System.Collections;
     using (Foo()) { ... }
+~~~
 
 In this case I decided to use `#using` for the second statement but `#import` for the first (I guess I could have used `#using(...)` for both, but then it would be necessary to check the arguments to figure out which kind of `using` statement it is.)
 
@@ -149,7 +152,7 @@ You can create Loyc trees programmatically using the [`LNodeFactory`](http://loy
 
 An `LNodeFactory` is often named `F`:
 
-    :::C#
+~~~C#
     LNodeFactory F = new LNodeFactory(new EmptySourceFile("Foo.cs"));
  
     // Create a call to foo(xyz, 123)
@@ -159,15 +162,17 @@ An `LNodeFactory` is often named `F`:
     LNode fooDecl = F.Def(F.Void, F.Id("foo"), 
                           F.Tuple(F.Var(F.Int32, F.Id("x")), F.Var(F.String, F.Id("y"))),
                           F.Braces(F.Call(S.Return)));
+~~~
 
 An easier way to create nodes is to parse LES code, although this can be costly because it happens at runtime. Call `LesLanguageService.Value.ParseSingle("your expression here;")` to parse a string into a Loyc tree. Once EC# is a viable programming language, you'll be able to use code quotes to produce Loyc trees at compile-time; most likely, quoted code will end up using `LNodeFactory` behind the scenes.
 
 The EC# printer is currently more mature than the LES printer, although the LES printer is the default. To print a node with the EC# printer, call `EcsNodePrinter.Print()`. To use the EC# printer by default when calling `LNode.ToString()`, set `LNode.Printer` to `EcsNodePrinter.Printer`. You could also use code like this:
 
-    :::C#
+~~~
     using (LNode.PushPrinter(EcsNodePrinter.Printer)) {
       /* print some Loyc trees with ToString() here */
     }
+~~~
 
 ### Important properties of Loyc nodes ###
 
@@ -199,8 +204,7 @@ Node comparisons with `Equals()` test for structural equality rather than refere
 
 Since `LNode`s are immutable, you'll typically use one of the "`With`" methods to create modified nodes:
 
-~~~~~
-:::cs
+~~~C#
  // For modifying Id nodes (WithName(x) can also be used with call
  // nodes; in that case it means WithTarget(Target.WithName(x))).
  public virtual  LNode WithName(Symbol name)
@@ -237,7 +241,7 @@ Since `LNode`s are immutable, you'll typically use one of the "`With`" methods t
  public         LNode WithRange(SourceRange range) { return With(range, Style); }
  public         LNode WithStyle(NodeStyle style)   { return With(Range, style); }
  public virtual LNode With(SourceRange range, NodeStyle style)
-~~~~~
+~~~
 
 Argument lists are stored in [RVList data structures](http://www.codeproject.com/Articles/26171/VList-data-structures-in-C).
 
@@ -245,24 +249,31 @@ Argument lists are stored in [RVList data structures](http://www.codeproject.com
 
 Occasionally a "splicing" operation is useful:
 
+~~~C#
     public CallNode WithSplicedArgs(int index, LNode from, Symbol listName)
     public CallNode WithSplicedArgs(LNode from, Symbol listName)
     public LNode WithSplicedAttrs(int index, LNode from, Symbol listName)
     public LNode WithSplicedAttrs(LNode from, Symbol listName)
     public static LNode MergeLists(LNode node1, LNode node2, Symbol listName)
+~~~
 
 "Splicing" refers to conditionally inserting the arguments of one node into another node, if the node calls an identifier with a particular `Name`. For example, if `fooCall` represents the code `foo(10, 11, 12)` and `child` represents the call `#splice(1, 2, 3)` then 
 
+~~~C#
     list.WithSplicedArgs(0, child, S.Splice);
+~~~
 
 Returns `foo(1, 2, 3, 10, 11, 12)` (S.Splice refers to the `#splice` symbol). On the other hand, if `child` represents the statement `x += y` (which is equivalently written as a call to `+=`, i.e. ``@`+=`(x, y)``), then 
 
+~~~C#
     list.WithSplicedArgs(0, child, S.Splice);
+~~~
 
 Returns `foo(x += y, 10, 11, 12)`. The point is, a splice operation inserts the arguments only if the node has the specified `Name`. In the first case the name matched, so splicing occurred, while in the second case there was no match; the `Name` of `x += y` is `+=`, so the splicing function simply inserts the node itself.
 
 You can also convert a single `LNode` into a list of nodes or vice versa, using these extension methods:
 
+~~~C#
     /// <summary>Interprets a node as a list by returning <c>block.Args</c> if 
     /// <c>block.Calls(listIdentifier)</c>, otherwise returning a one-item list 
     /// of nodes with <c>block</c> as the only item.</summary>
@@ -281,3 +292,4 @@ You can also convert a single `LNode` into a list of nodes or vice versa, using 
     {
     	return list.Count == 1 ? list[0] : LNode.Call(listIdentifier, list, SourceRange.Nowhere);
     }
+~~~
