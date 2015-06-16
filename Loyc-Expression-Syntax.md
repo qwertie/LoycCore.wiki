@@ -423,18 +423,18 @@ or just
     if (c)
       stuff();
 
-Frankly, this dilemma has always bothered me. That's why I plan to implement Python style:
+Frankly, this dilemma has always bothered me. That's why I have implemented Python style:
 
     if c:
       stuff();
 
-There will be no need to "turn on" this style; it will be on by default, and you can turn it off temporarily using parenthesis or braces. The above block is perfectly equivalent to
+There is no need to "turn on" this style; it will be on by default, and you can turn it off temporarily using parenthesis or braces. The above block is perfectly equivalent to
 
     if c {
       stuff();
     };
 
-It work like this: when LES starts parsing, it'll be in "indent-sensitive mode", a.k.a. ISM, a.k.a. "Python mode". Inside (parenthesis), {braces}, or [square brackets], LES switches to WSA or "whitespace agnostic" mode. Neither mode ignores whitespace completely, but WSA does not allow blocks to be started with a colon and it requires statements to be separated by semicolons.
+It works like this: when LES starts parsing, it'll be in "indent-sensitive mode", a.k.a. ISM, a.k.a. "Python mode". Inside (parenthesis), {braces}, or [square brackets], LES switches to WSA or "whitespace agnostic" mode. Neither mode ignores whitespace completely, but WSA does not allow blocks to be started with a colon and it requires statements to be separated by semicolons.
 
 ISM is very conservative: it is designed to accept almost all the same code as WSA mode without changing its meaning. Although code such as
 
@@ -493,6 +493,13 @@ Remember how I explained that the parser produces a warning if you forget a semi
     Foo(y)
 
 _could_ be parsed as two separate statements, with no warning. However, I want ISM to be considered an optional feature of the LES parser, so people can implement LES parsers themselves without worrying about ISM initially. Also, WSA mode requires semicolons. For these reasons I emit a warning to encourage all statements to be terminated with semicolons.
+
+However, semicolons are considered _separators_, not _terminators_. This means that the last statement in a block and the last statement in a file do not need semicolons:
+
+    if c { Foo() }; // OK
+    if c:
+        Foo() // OK
+    Foo() // OK 
 
 ### Partial dedents: ewww ###
 
