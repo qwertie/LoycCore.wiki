@@ -565,7 +565,7 @@ is
 
 But LES will produce a warning on the third line because the "style" of indentation has changed:
 
-> Warning: Indentation style changed on this line from ". " to "  "
+> Warning: Indentation style changed on this line from `". "` to `"  "`
 
 ## Literals ##
 
