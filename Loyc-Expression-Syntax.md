@@ -451,13 +451,14 @@ because if a colon does not appear at the end of a line, it is parsed as a binar
 
 If you prefer C-style code, mostly you can ignore ISM, since you can still use braces, and your statements must end with semicolons anyway.
 
-Comments and blank lines do not affect the interpretation of ISM code, except that the measurement of the indentation of a line stops where a comment starts. For example, in the following code, the second and fourth lines are ignored, and the other three lines are considered to be indented the same amount:
+Comments and blank lines do not affect the interpretation of ISM code, except that the measurement of the indentation of a line stops where a comment starts. For example, in the following code, the second and fourth lines are ignored, and the other lines are considered to be indented the same amount:
 
         Foo();
     // Comment ignored
         /* Another comment */     Food();
-            // also ignored
-        /**/           Foosball();
+            /* also ignored */
+        /**/           x = /*
+            (newline in comment is ignored, too) */ Foosball();
 
 ### Colon for continuation ###
 
