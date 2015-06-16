@@ -66,6 +66,7 @@ To illustrate the complexity of LES, I cite these line counts (including comment
 * Lexer grammar ([LLLPG](http://www.codeproject.com/Articles/664785/A-New-Parser-Generator-for-Csharp)): 213 lines of LES (Python mode not yet implemented)
 * Lexer helper code & value parsers: 783 lines of C#
 * TokensToTree stage-two parser: 163 lines of C# (this is an intermediate stage that groups tokens inside parenthesis, braces, and square brackets. It is designed to be re-used directly by other parsers)
+* IndentTokenGenerator (Python mode): over 300 lines, but it's general purpose; a purpose-built scanner might be much simpler.
 * Parser grammar (LLLPG): 197 lines of LES
 * Parser helper code: 371 lines of C#
 * Total: 1727 lines
@@ -311,34 +312,35 @@ Notice that this has exactly the same form as
 
 And therefore the parser will produce the same structure, even though the programmer probably intended the boundaries between the statements to be _in different places_ in these two blocks of code.
 
-I think it's pretty dangerous that you could forget a semicolon and accidentally change the meaning of the program. If the parser ignores newlines, you could potentially forget a semicolon in some [LEL](Loyc Expression Language) code and the program would still compile without any warnings or errors, causing the program to do something unexpected when it runs. For example (assuming the parser is not in "Python mode") if you write
+I think it's pretty dangerous that you could forget a semicolon and accidentally change the meaning of the program. If the parser ignores newlines, you could potentially forget a semicolon in some [LEL](Loyc Expression Language) code and the program would still compile without any warnings or errors, causing the program to do something unexpected when it runs. For example, if you write
 
     a = Foo(b)
     c = d;
 
-If the parser ignores newlines, the interpretation would be `a = Foo(b, c = d)` according to the "superexpression" rules explained above. Oops!
+When the parser ignores newlines, the interpretation is `a = Foo(b, c = d)` according to the "superexpression" rules explained above. Oops!
 
 Note that this danger would be _caused_ by the parser's ignorance of whitespace, combined with the fact that you can combine two expressions _simply by putting them next to each other_.
 
-So I've decided to fix the problem by making the parser even more space-aware (note, the following plan is **not yet implemented**; newlines are currently ignored).
+To deal with the problem, I've decided to make the parser even more space-aware. Specifically, the parser will produce a warning if you're missing a semicolon and don't indicate that you want to continue the statement onto a new line. Specifically, after a newline, the next line must either
 
-Specifically, the parser will produce a warning if you continue a statement without giving some indication that you _intended_ to continue the statement. Specifically, when a new expression starts on a new line, and it's not the first expression in the statement, it must be indented compared to the first expression.
+1. be indented compared to the first expression, or
+2. start with a colon, which will be discarded
 
 The parser produces a warning if these conditions are not met. So the following statement, for example, will produce a warning:
 
     if c
       a() // Warning: possibly missing semicolon. 
-    else  // You should indent if you want 'else' to be a child of 'if'
+    else  // You should indent or use ":else" if you want 'else' to be a child of 'if'
       b();
 
 If the parser is currently in WSA mode (i.e. inside at least one pair of braces or brackets), it will print a warning but parse this as a single statement. If the parser is in "Python" mode (outside all braces and brackets), it will print a warning and proceed with the assumption that this is two separate statements.
 
-In this example a warning has been avoided with indentation:
+In the following example, a warning has been avoided with indentation:
 
     while x > 0
         foo();
 
-The following statement does not produce a warning:
+The following statement does not produce a warning, because all the newlines appear inside curly braces:
 
     if c {
       a();
@@ -346,11 +348,35 @@ The following statement does not produce a warning:
       b();
     }
 
-There's no warning on "else" because it is not located at the beginning of the line.
-
 ## Precedence rules ##
 
-The rules are presently documented in [LesPrecedence.cs](https://github.com/qwertie/Loyc/blob/master/Core/Loyc.Syntax/LES/LesPrecedence.cs).
+The operator precedence rules are documented at [LesPrecedence](http://loyc.net/doc/code/classLoyc_1_1Syntax_1_1Les_1_1LesPrecedence.html).[cs](https://github.com/qwertie/Loyc/blob/master/Core/Loyc.Syntax/LES/LesPrecedence.cs).
+
+In short, the name of the operator determines its precedence, starting from the following basis rules:
+
+- Substitute: prefix $ . :
+- Primary: binary `. =:`, generic arguments `List!(int)`, suffix `++` `--`, method calls `f(x)`, indexers `a[i]`
+- NullDot: binary `?. ::`
+- DoubleBang: binary right-associative `!!`
+- Prefix: ``prefix ~ ! % ^ &amp; * - + `backtick` ``
+- Power: binary `**`
+- Suffix2: suffix `\\`
+- Multiply: binary `* / % \ >> <<`
+- Add: binary `+ -`
+- Arrow: binary right-associative `-> <-`
+- AndBits: binary `&`
+- OrBits: binary `| ^`
+- OrIfNull: binary `??`
+- PrefixDots: prefix `..`
+- Range: binary right-associative `..`
+- Compare: binary `!= == >= > < <=`
+- And: binary `&&`
+- Or: binary `|| ^^`
+- IfElse: binary right-associative `? :`
+- Assign: binary right-associative `=`
+- PrefixOr: `|`
+
+See the [full documentation](http://loyc.net/doc/code/classLoyc_1_1Syntax_1_1Les_1_1LesPrecedence.html) for the rules about binary `=> ~ <>`, `` `backtick` ``, and prefix `/ \ < > ? =`.
 
 ## Attributes ##
 
@@ -370,16 +396,14 @@ An attribute is any Loyc tree. So you can put arbitrary code in one:
        Console.WriteLine("I am an attribute!");
     }] Console.WriteLine("Shut up, attributes can't print!");
 
-But a compiler will typically complain that the random code in your attribute was not understood.
+But a compiler will typically complain that the strange code in your attribute was not understood.
 
 You can attach multiple attributes to a single node. The following two lines are equivalent.
 
     [first_attr][second_attr] code;
     [first_attr, second_attr] code;
 
-## Indent-sensitive mode (Python mode) ##
-
-NOTE: Python mode is not yet implemented.
+## ISM: Indent-sensitive mode (Python mode) ##
 
 While many people prefer C-style syntax, I am fond of the simplicity of Python. Perhaps my favorite thing about Python is that you don't have to worry about whether to write
 
@@ -404,44 +428,38 @@ Frankly, this dilemma has always bothered me. That's why I plan to implement Pyt
     if c:
       stuff();
 
-There will be no need to "turn on" this style; it will be on by default, and you can turn it off temporarily using parenthesis or braces.
-
-So here's how it'll work. When LES starts parsing, it'll be in "indent-sensitive mode", a.k.a. ISM, a.k.a. "Python mode". Inside (parenthesis), {braces}, or [square brackets], LES switches to WSA or "whitespace agnostic" mode. Neither mode ignores whitespace completely, but WSA does not allow blocks to be started (or continued) with a colon and it requires statements to be separated by semicolons.
-
-If you prefer C-style code, mostly you can ignore ISM, because you can still use braces, and your statements must end with semicolons anyway.
-
-### A colon starts a braced block ###
-
-When an expression is followed by a colon (:) that is not inside {braces}, (parenthesis) or [brackets], a braced block starts implicitly. For example, these two "if" statements have the same Loyc tree:
-
-    if c:
-      stuff();
-      etc();
+There will be no need to "turn on" this style; it will be on by default, and you can turn it off temporarily using parenthesis or braces. The above block is perfectly equivalent to
 
     if c {
       stuff();
-      etc();
     };
 
-In both cases, the tree is `if(c, { stuff(); etc(); });`
+It work like this: when LES starts parsing, it'll be in "indent-sensitive mode", a.k.a. ISM, a.k.a. "Python mode". Inside (parenthesis), {braces}, or [square brackets], LES switches to WSA or "whitespace agnostic" mode. Neither mode ignores whitespace completely, but WSA does not allow blocks to be started with a colon and it requires statements to be separated by semicolons.
 
-You can also start a substatement on the same line as the colon:
+ISM is very conservative: it is designed to accept almost all the same code as WSA mode without changing its meaning. Although code such as
 
-    if c: return 7
+    a()
+    b()
 
-This is still equivalent to enclosing `return 7` in braces. If you want to write a statement on the same line but also continue the block on the next line, as in
+is recognized as two separate statements, you still should add a semicolon after `a()`, or else a warning will be printed. Also, ISM does not accept "one-liners" like
 
-    if c: stuff();
-      return 7;
+    if c: Foo();
 
-you can do that, but stuff() must end with a semicolon in order to make it clear that stuff() and etc() are two separate statements, otherwise you'll get a warning that a semicolon was assumed.
+because if a colon does not appear at the end of a line, it is parsed as a binary operator, ``if c `:` Foo();``. One-liners require braces instead:
 
-You _are_ allowed to use a colon to open two blocks in the same line. Any statements indented after the second colon are considered to be children of the innermost block.
+    if c { Foo() };
 
-    if c: if d:
-        ok();
+If you prefer C-style code, mostly you can ignore ISM, since you can still use braces, and your statements must end with semicolons anyway.
 
-### Colon is also used for continuation ###
+Comments and blank lines do not affect the interpretation of ISM code, except that the measurement of the indentation of a line stops where a comment starts. For example, in the following code, the second and fourth lines are ignored, and the other three lines are considered to be indented the same amount:
+
+        Foo();
+    // Comment ignored
+        /* Another comment */     Food();
+            // also ignored
+        /**/           Foosball();
+
+### Colon for continuation ###
 
 Notice that when you use ":" to start a block, the end of the entire statement is not explicitly marked. The statement is assumed over as soon as the parser encounters a line that is not indented. Which raises the question: how is it possible to use "colon notation" to write a statement like this?
 
@@ -474,24 +492,7 @@ Remember how I explained that the parser produces a warning if you forget a semi
     x = y++
     Foo(y)
 
-is parsed as two separate statements, and there is no warning. However,
-
-    x = y +
-    Foo(y)
-
-is parsed as a single statement because '+' is not a suffix operator--the expression requires more code to continue the statement. I may eventually add a stylistic warning, since the second line should be indented:
-
-    x = y +
-      Foo(y) // better style
-
-### You must indent for a reason ###
-
-If you write this:
-
-    f(x)
-       g(x);
-
-It is treated as a single statement because the second line is indented. The statement means `f(x, g(x))`. However, since the second line might have been indented accidentally, I may add a warning in ISM that you should use ":" to continue the statement.
+could be parsed as two separate statements, with no warning. However, I want ISM to be considered an optional feature of the LES parser, so people can implement LES parsers themselves without worrying about ISM initially. For that reason I emit a warning to encourage all statements to be terminated with semicolons.
 
 ### Partial dedents: ewww ###
 
@@ -501,11 +502,11 @@ If you indent by X spaces, you should later unindent by X spaces. This is not co
         positive = true
       x = -x
 
-What's that supposed to be? In indent-sensitive mode, LES will produce a warning or maybe an error, when I get around to it.
+What's that supposed to be? In indent-sensitive mode (ISM), LES will produce an error.
 
 ## Dot-indents ##
 
-A common criticism against Python is that it's easy to lose the code's structure if you pass it through sucky software that discards spaces at the beginning of lines. Even though it's the 21st century, and even though software is written by programmers (who indent text more often than anyone else), programmers still exist that write lousy software that doesn't handle spaces properly. So of course, code like this:
+A common criticism against Python is that it's easy to lose the code's structure if you pass it through sucky software that discards spaces at the beginning of lines, or edit in a sucky editor that starts using tabs in a file indented with spaces, or vice versa. Even though it's the 21st century, and even though software is written by programmers (who indent text more often than anyone else), programmers still exist that write lousy software that doesn't handle spaces/tabs properly. So of course, code like this:
 
     def foo(x):
       if x > 0:
@@ -525,7 +526,7 @@ ends up looking like this when you post it on many forums or blogs:
 
 I don't think we can expect those ignorant programmers to stop mutilating our code, but I have a solution in mind for this problem: dots and spaces. I envision a code editor that supports not just spaces and tabs for indentation, but also _dots with spaces_.
 
-If a line of LES code begins with a period followed by a space or a tab, the LES lexer recognizes that as equivalent to a tab. Multiple tabs and/or spaces after the dot are treated the same as a single space. So the above code can now be written as follows:
+If a line of LES code begins with a period followed by spaces or a tab, the LES lexer recognizes that as equivalent to a tab. Multiple spaces after the dot are treated the same as a single space, but a second tab is treated as a normal tab and the end of dot-indent mode. So the above code can now be written as follows:
 
     def foo(x):
     . if x > 0:
@@ -536,7 +537,7 @@ If a line of LES code begins with a period followed by a space or a tab, the LES
 
 All of the crappy software that eliminates spaces will almost certainly leave this code unchanged.
 
-By itself, this feature doesn't help you very much. But if LES becomes popular, editors should start to support dot-space as an alternative to tabs and spaces. So when you press "tab" at the beginning of a line, the editor will use a dot and a space instead. And/or, an editor could support a shortcut key that toggles between spaces, tabs, and dot-spaces. And/or, there could be a shortcut key that copies normal code to the clipboard using dot-space notation.
+By itself, this feature doesn't help you very much. But if LES (and EC#, which supports the same feature) became popular, editors should start to support dot-space as an alternative to tabs and spaces. So when you press "tab" at the beginning of a line, the editor will use a dot and a space instead. And/or, an editor could support a shortcut key that toggles between spaces, tabs, and dot-spaces. And/or, there could be a shortcut key that copies normal code to the clipboard using dot-space notation.
 
 For this feature to work,
 
@@ -548,8 +549,8 @@ For example, the interpretation of the following lines:
 
 ~~~~~~
 . . // twice indented
-. . .three.real.dots
-  . // that's a dot
+. . .three .real .dots.
+  . // that's a single dot
 . . four_real_dots: . . . .
 ~~~~~~
 
@@ -557,10 +558,14 @@ is
 
 ~~~~~~
     // twice indented
-    .three.real.dots
-  . // that's a dot
+    .three .real .dots
+  . // that's a single dot
     four_real_dots: . . . .
 ~~~~~~
+
+But LES will produce a warning on the third line because the "style" of indentation has changed:
+
+> Warning: Indentation style changed on this line from ". " to "  "
 
 ## Literals ##
 
