@@ -487,12 +487,12 @@ A colon after an unindent merges the statement that follows into the previous st
 
 ### Semicolons should not be left out ###
 
-Remember how I explained that the parser produces a warning if you forget a semicolon? Well, the same logic can be used to insert a semicolon automatically, without producing a warning. So
+Remember how I explained that the parser produces a warning if you forget a semicolon? Well, the same logic _could_ be used to insert a semicolon automatically, without producing a warning. So
 
     x = y++
     Foo(y)
 
-could be parsed as two separate statements, with no warning. However, I want ISM to be considered an optional feature of the LES parser, so people can implement LES parsers themselves without worrying about ISM initially. For that reason I emit a warning to encourage all statements to be terminated with semicolons.
+_could_ be parsed as two separate statements, with no warning. However, I want ISM to be considered an optional feature of the LES parser, so people can implement LES parsers themselves without worrying about ISM initially. Also, WSA mode requires semicolons. For these reasons I emit a warning to encourage all statements to be terminated with semicolons.
 
 ### Partial dedents: ewww ###
 
