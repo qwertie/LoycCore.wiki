@@ -681,6 +681,13 @@ LES cannot support the `<angle bracket>` notation because it is highly ambiguous
 
 ## Using LES in .NET ##
 
-To use LES in .NET, simply call `LesLanguageService.Value` (in Loyc.Syntax.dll) to get an `ILanguageService` object that supports parsing LES text and printing Loyc trees as LES text. Call `Print(node)` to print and `Parse(text)` to parse. There are other overloads that provide error handling, and you can also call `Tokenize("text")` to use the lexer by itself (it implements `IEnumerator<Token>`, or just call `NextToken()` which returns [`Maybe<Token>`](http://loyc.net/doc/code/structLoyc_1_1Maybe_3_01T_01_4.html)).
+To use LES in .NET, simply call `LesLanguageService.Value` (in Loyc.Syntax.dll) to get an `ILanguageService` object that supports parsing LES text and printing Loyc trees as LES text. Call `Print(node)` to print and `Parse(text)` to parse:
+
+    IListSource<LNode> code = LesLanguageService.Value.Parse("Jump(); Ship();");
+    LNode firstStmt = code[0];
+    string code2 = LesLanguageService.Value.PrintMultiple(code); // "Jump(); Ship();"
+    string first = LesLanguageService.Value.Print(firstStmt);    // "Jump();"
+
+You can also call `Tokenize("text")` to use the lexer by itself (it implements `IEnumerator<Token>`, or just call `NextToken()` which returns [`Maybe<Token>`](http://loyc.net/doc/code/structLoyc_1_1Maybe_3_01T_01_4.html)).
 
 The parser returns a list of Loyc trees ([`IListSource<LNode>`](http://loyc.net/doc/code/classLoyc_1_1Syntax_1_1LNode.html)). See "Using Loyc trees in .NET" at the bottom of [the page about Loyc trees](https://github.com/qwertie/LoycCore/wiki/Loyc-trees).
