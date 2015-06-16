@@ -65,8 +65,8 @@ To illustrate the complexity of LES, I cite these line counts (including comment
 
 * Lexer grammar ([LLLPG](http://www.codeproject.com/Articles/664785/A-New-Parser-Generator-for-Csharp)): 215 lines of LES
 * Lexer helper code & value parsers: 666 lines of C#
-* TokensToTree stage-two parser: 117 lines of C# (this is an intermediate stage that groups tokens inside parenthesis, braces, and square brackets. It is designed to be re-used directly by other parsers)
 * IndentTokenGenerator (for Python mode): over 300 lines, including a general-purpose base class designed for languages as varied as Python and Haskell. A single-purpose scanner would have been simpler.
+* TokensToTree: 117 lines of C# (this is an intermediate stage that groups tokens inside parenthesis, braces, and square brackets. It is designed to be re-used directly by other parsers)
 * Parser grammar (LLLPG): 201 lines of LES
 * Parser helper code: 263 lines of C#
 * Total: 1462 lines + extra for Python mode
