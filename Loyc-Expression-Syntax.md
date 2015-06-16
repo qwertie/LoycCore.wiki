@@ -493,7 +493,7 @@ Remember how I explained that the parser produces a warning if you forget a semi
     x = y++
     Foo(y)
 
-_could_ be parsed as two separate statements, with no warning. However, I want ISM to be considered an optional feature of the LES parser, so people can implement LES parsers themselves without worrying about ISM initially. Also, WSA mode requires semicolons. For these reasons I emit a warning to encourage all statements to be terminated with semicolons.
+_could_ be parsed as two separate statements, with no warning. However, I want ISM to be considered an optional feature of the LES parser, so people can implement LES parsers themselves without worrying about ISM initially. Also, WSA mode requires semicolons. For these reasons my parser emits a warning to encourage all statements to be terminated with semicolons.
 
 However, semicolons are considered _separators_, not _terminators_. This means that the last statement in a block and the last statement in a file do not need semicolons:
 
