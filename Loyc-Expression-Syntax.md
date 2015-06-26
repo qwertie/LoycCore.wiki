@@ -232,7 +232,7 @@ Superexpressions also allow you to embed statement-like constructs inside expres
 
 and the LES parser will understand that "`z > 0`", "`z`", "`else`" and "`0`" are arguments in a call to "`if`".
 
-A syntax highlighting engine for LES should highlight the "tight expression" to indicate how the superexpression is interpreted. This syntax highlighting rule would highlight words like "if" and "try" when they are used this way (but not "else" or "finally", which are merely arguments to "if" and "try"; the parser cannot know that they have any special meaning.)
+A syntax highlighting engine for LES should highlight the "tight expression" to indicate how the superexpression is interpreted. This syntax highlighting rule would highlight words like "`if`" and "`try`" when they are used this way (but not "`else`" or "`finally`", which are merely arguments to "`if`" and "`try`"; the parser cannot know that they have any special meaning.)
 
 It's not quite as simple as I implied, though. If the first expression already ends with a method call:
 
@@ -250,40 +250,45 @@ A motivation for this exception is explained later.
 
 Only one superexpression can exist per subexpression. For example, an expression with two sets of parenthesis, ... (...) ... (...) ...  can contain at most three superexpressions: one at the outer level and one in each set of parenthesis.
 
-You cannot "nest superexpressions" without parenthesis. for example, an expression of the form `if x if y a else b else c` can be parsed as `if(x, if, y, a, else, b, else, c)`, but it won't mean anything because the second "if" is merely one of 8 arguments to the first "if"; there is nothing to indicate that it is special.
+You cannot "nest superexpressions" without parenthesis. for example, an expression of the form `if x if y a else b else c` can be parsed as `if(x, if, y, a, else, b, else, c)`, but it won't mean anything because the second "`if`" is merely one of 8 arguments to the first "`if`"; there is nothing to indicate that it is special.
 
 ## Tuples ##
 
-If you write a list of expressions inside parenthesis as in (a, b), it's called a tuple, and the LES parser represents it as a call to `#tuple`: `#tuple(a, b)`.
+If you write a list of expressions inside parenthesis as in `(a, b)`, it's called a tuple, and the LES parser represents it as a call to `#tuple`: `#tuple(a, b)`.
 
 If you write `(a)`, it's not a tuple, it's equivalent to `a` by itself. However, `(a,)` is parsed as `#tuple(a)` and `()` is parsed as `#tuple()`. `(a, b,)` is still parsed as `#tuple(a, b)`.
 
-Historical footnote: originally I represented parenthesis explicitly. So `(x)+(y)` was actually a different Loyc tree from `x + y`. Specifically, parenthesis were treated as a call to a function with a zero-length name (a.k.a. the missing symbol). Now the parenthesis are still recorded in the Loyc tree, but as a special "#trivia" attribute which is not required to be preserved between serializations to text.
+Historical footnote: originally I represented parenthesis explicitly. So `(x)+(y)` was a significantly different Loyc tree from `x + y`. Specifically, parenthesis were treated as a call to a function with a zero-length name (a.k.a. the missing symbol). Now the parenthesis are still recorded in the Loyc tree, but as a special `#trivia_inParens` attribute which is not required to be preserved between serializations to text.
 
 ## LES's dirty little secret: space sensitivity ##
 
 Did you notice how LES is space-sensitive?
 
-In LES you normally separate expressions with a space. Operators--that is, sequences of punctuation--are assumed to be binary if possible and unary if not. So "x + y" and "- z" are understood to be single expressions with binary and unary operators, respectively. When you put two of these expressions side-by-side, such as "- z x + y", it is seen as two separate expressions. If you write "x + y - z", on the other hand, this is understood as a single expression because "-" is assumed to be a binary operator in the second case. "x + y (- z)" is parsed as two expressions again. The whitespace between operators and arguments doesn't matter much; "x+y (-z)" is also acceptable and means the same thing. But the space between the expressions is important; "x+y (-z)" is two separate expressions, while "x+y(-z)" is a single expression meaning "x + (y(-z))"; here, y is the target of a method call.
+In LES you normally separate expressions with a space. Operators--that is, sequences of punctuation--are assumed to be binary if possible and unary if not. So `x + y` and `- z` are understood to be single expressions with binary and unary operators, respectively. When you put two of these expressions side-by-side, such as `- z x + y`, it is seen as two separate expressions. If you write `x + y - z`, on the other hand, this is understood as a single expression because `-` is assumed to be a binary operator in the second case. `x + y (- z)` is parsed as two expressions again. The whitespace between operators and arguments doesn't matter much; `x+y (-z)` is also acceptable and means the same thing. But the space between the expressions is important; `x+y (-z)` is two separate expressions, while `x+y(-z)` is a single expression meaning `x + (y(-z))`; here, y is the target of a method call.
 
 I know it's not ideal. But in my experience, most programmers write:
 
+~~~C#
     if (...) {...}
     for (...) {...}
     lock (...) {...}
     while (...) {...}
     switch (...) {...}
+~~~
 
 with a space between the keyword and the opening paren, while they write:
 
+~~~C#
     Console.WriteLine(...);
     var re = new Regex(...);
     F(x);
+~~~
 
 with no space between the identifier and the method being called. So in a language that has no real keywords, it seems reasonable, although not ideal, to use a spacing rule to identify whether the first word of an expression is to be treated as a "keyword" or not.
 
 So the spacing rule exists to identify "keyword statements" in a language that has no keywords. LES can parse anything that looks like a keyword statement:
 
+~~~C#
     if ... {...};
     for ... {...};
     lock ... {...};
@@ -291,9 +296,11 @@ So the spacing rule exists to identify "keyword statements" in a language that h
     switch ... {...};
     unless ... {...};
     match ... {...};
+~~~
 
 But notice that a semicolon is needed at the end of each statement to separate it from the following statement. No parenthesis are required around the "subject" (e.g., the "c" in "if c"), but if parenthesis are present, the space character will ensure that the statement is still understood correctly. Statements like the above are automatically translated into an ordinary call,
 
+~~~
     if(..., {...});
     for(..., {...});
     lock(..., {...});
@@ -301,8 +308,15 @@ But notice that a semicolon is needed at the end of each statement to separate i
     switch(..., {...});
     unless(..., {...});
     match(..., {...});
+~~~
 
 There is another way that LES is whitespace-sensitive. Since LES contains an infinite number of operators, two adjacent operators must have spaces between them. For example, you cannot write `x * -1`  as `x*-1`  because `*-` will be seen as a single operator named `#*-`. 
+
+Syntax highlighting can be used to indicate the difference:
+
+![](LesSyntaxHighlighting.png)
+
+In a superexpression like "foo (bar)", `foo` would be highlighted in blue; in a non-superexpression like `foo(bar)`, `foo` would be highlighted in brown. In this picture you can also see a few words highlighted in dark blue (`partial` `class`, `bool`, `false`, etc.); these words have no special meaning to LES but they are highlighted because they have special meaning in at least one popular programming language.
 
 ### The "forgotten semicolon" problem ###
 
