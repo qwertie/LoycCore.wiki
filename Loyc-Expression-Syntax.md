@@ -39,6 +39,7 @@ The last form most closely reflects the "real" structure of the code. After read
 
 It will be transformed into the following Enhanced C# code:
 
+~~~C#
     int factorial(int x)
     {
         var result = 1;
@@ -46,14 +47,17 @@ It will be transformed into the following Enhanced C# code:
             result *= x;
         return result;
     }
+~~~
 
 The C# code, in turn, looks like this when printed as LES code:
 
+~~~C#
     [#static] #fn(#int32, factorial, #(#int32 `#var` x), {
         #var(@``, result = 1);
         #for(@``, x > 1, x --, result *= x);
         #return(result);
     });
+~~~
 
 ![](LesExample.png)
 
@@ -113,20 +117,24 @@ Let me describe a simple subset of LES, the "prefix notation". Prefix notation i
 
 For example, C# code like:
 
+~~~C#
      if (x > 0) {
         Console.WriteLine("{0} widgets were completed.", x);
         return x;
      } else
         throw new NoWidgetsException();
+~~~
 
 might be represented in prefix notation as:
 
+~~~C#
      #if(@>(x, 0), @`{}`(
         @.(Console, WriteLine)("{0} widgets were completed.", x),
         #return(x)
      ),
         #throw(#new(NoWidgetsException()))
      );
+~~~
 
 The prefix "@" introduces an identifier that contains special characters, and then the backquotes are added for identifiers with _very_ special characters. So in ``@`{}` ``, the actual identifier name is `{}`, which is the built-in "function" that represents a braced block. Similarly `@>` and `@.` represent the identifiers ">" and ".". Please note that '#' is not considered a special character, nor is it an operator; in LES, # is just an identifier character, just as an underscore _ is an identifier character in the C family. However, # is special by convention, because it is used to mark identifiers that represent keywords in a programming language.
 
@@ -138,6 +146,7 @@ Identifiers can contain apostrophes _without_ using @, e.g. `That'sJustGreat` (t
 
 Comments in LES work like C#, C++, Java, and many other languages:
 
+~~~C#
     /* This is a multi-line comment.
        It continues until there's a star and a slash. */
     /* A multi-line comment doesn't need multiple lines, of course. */
@@ -148,6 +157,7 @@ Comments in LES work like C#, C++, Java, and many other languages:
     // more slashes to continue commenting on the next line.
 
     /* Multi-line comments can be /* nested */ as you see here. */
+~~~
 
 Comments can be embeded in Loyc trees, but they are not yet recorded by the LES and EC# parsers.
 
