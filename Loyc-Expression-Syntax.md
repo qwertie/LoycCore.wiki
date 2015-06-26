@@ -316,7 +316,7 @@ Syntax highlighting can be used to indicate the difference:
 
 ![](LesSyntaxHighlighting.png)
 
-In a superexpression like "foo (bar)", `foo` would be highlighted in blue; in a non-superexpression like `foo(bar)`, `foo` would be highlighted in brown. In this picture you can also see a few words highlighted in dark blue (`partial` `class`, `bool`, `false`, etc.); these words have no special meaning to LES but they are highlighted because they have special meaning in at least one popular programming language.
+In a superexpression like `foo (bar)`, `foo` would be highlighted in blue; in a non-superexpression like `foo(bar)`, `foo` would be highlighted in brown. In this picture you can also see a few words highlighted in dark blue (`partial` `class`, `bool`, `false`, etc.); these words have no special meaning to LES but they are highlighted because they have special meaning in at least one popular programming language.
 
 ### The "forgotten semicolon" problem ###
 
