@@ -4,28 +4,34 @@ LES is simply a textual representation of [[Loyc trees]], nothing more. In other
 
 LES is designed to look like "typical" programming languages. Here is an example of LES code:
 
+~~~C#
     [#static] fn factorial(x::int)::int {
       var result = 1;
       for (, x > 1, x--) 
         result *= x;
       return result;
     };
+~~~
 
 The above code uses a feature called "superexpressions" to make it more readable. The same code can be written without superexpressions as 
 
+~~~C#
     [#static] fn(factorial(x::int)::int, {
       var(result = 1);
       for((, x > 1, x--), result *= x);
       return(result);
     });
+~~~
 
 Or it can be written in "pure prefix notation", which uses `@identifiers-with-at-signs` instead of infix operators:
 
+~~~C#
     [#static] fn(@::(factorial(@::(x,int)),int), @`{}`(
       var(@=(result, 1)),
       for((@``, @>(x, 1), @suf--(x)), @*=(result, x));
       return(result);
     ));
+~~~
 
 The last form most closely reflects the "real" structure of the code. After reading more about LES and [Loyc trees](https://github.com/qwertie/LoycCore/wiki/Loyc-trees), you will (hopefully) understand why these three forms are equivalent. If you put this code into [LeMP.exe](http://www.codeproject.com/Articles/995264/Avoid-tedious-coding-with-LeMP-Part) along with the following directive:
 
