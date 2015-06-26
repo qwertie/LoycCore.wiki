@@ -47,7 +47,7 @@ Since LES can represent syntax from any language, I thought it was sensible to d
 
 I've made a somewhat radical decision to make LES partially whitespace-sensitive. I do not make this decision lightly, because I generally prefer whitespace to be ignored inside expressions*, but the whitespace sensitivity is the key to making it keyword-free. More on that later.
 
-&#42; I don't mind whitespace-based nesting, like Python has, but it should be optional, and I don't want to mandate whitespace-sensitive expressions. For example there exist languages that parse x+1 * 2  as (x+1) * 2  and that's a bit too radical for me. I wouldn't mind using a language like that, mind you, but I don't think I should (or could) "push" a language like that onto developers. So, I really don't want LES to be whitespace-sensitive inside expressions, but I have adopted partial whitespace sensitivity for LES because it has a large benefit that I do not know how to accomplish any other way. I would welcome an alternative that provides a nice syntactic sugar without being whitespace-sensitive.
+&#42; I don't mind whitespace-based nesting, like Python has, but it should be optional, and I don't want to mandate whitespace-sensitive expressions. For example there exist languages that parse `x+1 * 2`  as `(x+1) * 2`  and that's a bit too radical for me. I wouldn't mind using a language like that, mind you, but I don't think I should (or could) "push" a language like that onto developers. So, I really don't want LES to be whitespace-sensitive inside expressions, but I have adopted partial whitespace sensitivity for LES because it has a large benefit that I do not know how to accomplish any other way. I would welcome an alternative that provides a nice syntactic sugar without being whitespace-sensitive.
 
 My original plan was to use a subset of Enhanced C# as my "XML for code". However, since EC# is based on C# it inherits some very strange syntax elements. Consider the fact that `(a<b>.c)(x)` is classified a "cast" while `(a<b>+c)(x)` is classified as a method call. Features like that create unnecessary complication that should not exist in an AST interchange format.
 
@@ -63,11 +63,12 @@ I cannot say what this statement "means" in LES. It explicitly doesn't have a me
 
 However, the statement does have meaning in EC#. In fact, it is equivalent to a standard "if" statement:
 
-    :::C#
-    if (c < 0)
-       Print([en] "negative");
-    else
-       Print([en] "non-negative");
+~~~C#
+if (c < 0)
+   Print([en] "negative");
+else
+   Print([en] "non-negative");
+~~~
 
 Again, `[en]` is an attribute. Whereas plain C# allows attributes only on declarations such as fields and classes, EC# allows attributes on any expression. Attributes are sometimes used to provide extra information to macros (compiler extensions) at compile-time; otherwise they are meaningless and the compiler should produce a compiler warning about their uselessness.
 
@@ -83,16 +84,18 @@ For information that doesn't fit in the 8 bits available, you can use "unprintab
 
 Probably the most important use of trivia attributes is to denote comments. My plan is that when my parsers are complete, comments like
 
-    :::C#
+~~~C#
     // Before
     result = /* in the middle */ Func(); // after
+~~~
 
 will be represented using the following Loyc tree:
 
-    :::C#
+~~~
     [#trivia_SLCommentBefore(" Before")]
     [#trivia_SLCommentAfter(" after")]
     result = ([#trivia_MLCommentBefore(" in the middle ")] Func());
+~~~
 
 `#trivia_SLCommentBefore` and `#trivia_SLCommentAfter` are for single-line comments, while `#trivia_MLCommentBefore` and `#trivia_MLCommentAfter` are for multi-line comments.
 
@@ -110,7 +113,7 @@ For C# I have chosen a Loyc tree representation that closely mimics the original
 | `x = y + 1;`            | `@=(x, @+(y, 1));`              | `x = y + 1;`                      |
 | `switch (c) { case '1': break; }` | ``#switch(c, @`{}`(#case('1'), #break));`` | `#switch c { #case '1'; #break; }` |
 | `public string name = "John Doe";` | `[#public] #var(#string, @=(name, "John Doe"));` | `[#public] #var #string name = "John Doe";` |
-| `int Square(int x) { return x*x; }` | ``#def(#int32, Square, #(#var(#int32, x)), @`{}`(#return(@*(x, x))));`` | `#def #int32 Square #(#var #int32 x) { return x * x; };` |
+| `int Square(int x) { return x*x; }` | ``#fn(#int32, Square, #(#var(#int32, x)), @`{}`(#return(@*(x, x))));`` | `#fn #int32 Square #(#var #int32 x) { return x * x; };` |
 | `class Point { public int X, Y; }` | ``#class(Point, #(), @`{}`([#public] #var(#int32, x, y)));`` | `#class Point #() { [#public] #var #int32 x y; };` |
 | `class List<T> : IList<T> { }` | ``#class(#of(List,T), #(#of(IList,T)), @`{}`());`` | `#class List!T #(IList!T) { };` |
 | `x = (int)y;`           | `@=(x, #cast(y, #int32));`     | `x = #cast(y, #int32);` |
@@ -119,9 +122,10 @@ As you can see, there's a clear and obvious relationship between the Loyc tree a
 
 Occasionally, it is not possible (or, I felt, not ideal) to use the original keyword. For example, C# has two unrelated statements that are both called "using":
 
-    :::C#
+~~~C#
     using System.Collections;
     using (Foo()) { ... }
+~~~
 
 In this case I decided to use `#using` for the second statement but `#import` for the first (I guess I could have used `#using(...)` for both, but then it would be necessary to check the arguments to figure out which kind of `using` statement it is.)
 
@@ -136,7 +140,7 @@ Obviously, it's important to use a consistent mapping. While I have chosen `#var
 
 The following guidelines should be followed to design a mapping:
 
-- The Loyc tree should resemble the original code. For example, notice how `#var(Foo, x = -1)` resembles `Foo x = -1`, and `#def(#void, f(), {})` resembles `void f() {}`.
+- The Loyc tree should resemble the original code. For example, notice how `#var(Foo, x = -1)` resembles `Foo x = -1`, and `#fn(#void, f(), {})` resembles `void f() {}`.
 - The Loyc tree should be consistent between languages, if this is easy to achieve. An example of this is using `#int64` rather than `#long` in C# to represent a 64-bit integer. In the future I'll define [Standard Imperative Language] as an "anchor" for future mappings. If SIL contains a construct that is semantically identical to a construct in language X, then language X's mapping should use the SIL construct, rather than inventing a new construct that means the same thing. Sometimes this rule will override rule #1.
 - The tree should be easy to interpret after it is parsed. When I used `#import` to represent the `using` directive, I was favoring this rule over rule #1. On the other hand, I violated this rule slightly for variable declarations. Although the variable name is always stored in the second argument (or Nth argument for multi-variable declarations), you must check if the second argument calls `=` or not. If it does, the variable name is stored inside the call to `=`. This complication was a pain point (I felt there was no ideal solution), which perhaps I will write about later (actually I'm reconsidering the decision now). But, unless you have a specific reason to violate this rule, try to ensure that interpreting the tree is easy.
 
@@ -144,29 +148,31 @@ These rules are sometimes in conflict, so if two people both try to define mappi
 
 ## Using Loyc trees in .NET ##
 
-You can create Loyc trees programmatically using the `LNodeFactory` class. You have to provide a "source file" object that will be associated with each of the nodes created by the factory; since you are creating nodes programmatically, just use `EmptySourceFile.Default` or create a `new EmptySourceFile("my source file's name")`. (The source file name may be used later to display error messages, if necessary, that are related to the nodes that you created.)
+You can create Loyc trees programmatically using the [`LNodeFactory`](http://loyc.net/doc/code/classLoyc_1_1Syntax_1_1LNodeFactory.html) class. You have to provide a "source file" object that will be associated with each of the [`LNode`s](http://loyc.net/doc/code/classLoyc_1_1Syntax_1_1LNode.html) created by the factory; since you are creating nodes programmatically, just use `EmptySourceFile.Default` or create a `new EmptySourceFile("my source file's name")`. (The source file name may be used later to display error messages, if necessary, that are related to the nodes that you created.)
 
 An `LNodeFactory` is often named `F`:
 
-    :::C#
-    LNodeFactory F = new LNodeFactory(new EmptySourceFile("Foo.cs"));
+~~~C#
+LNodeFactory F = new LNodeFactory(new EmptySourceFile("Foo.cs"));
  
-    // Create a call to foo(xyz, 123)
-    LNode callFoo = F.Call("foo", F.Id("xyz"), F.Literal(123));
+// Create a call to foo(xyz, 123)
+LNode callFoo = F.Call("foo", F.Id("xyz"), F.Literal(123));
  
-    // Create a method definition: void foo(int x, string y) { return; }
-    LNode fooDecl = F.Def(F.Void, F.Id("foo"), 
-                          F.Tuple(F.Var(F.Int32, F.Id("x")), F.Var(F.String, F.Id("y"))),
-                          F.Braces(F.Call(S.Return)));
+// Create a method definition: void foo(int x, string y) { return; }
+LNode fooDecl = F.Def(F.Void, F.Id("foo"), 
+                      F.Tuple(F.Var(F.Int32, F.Id("x")), F.Var(F.String, F.Id("y"))),
+                      F.Braces(F.Call(S.Return)));
+~~~
 
 An easier way to create nodes is to parse LES code, although this can be costly because it happens at runtime. Call `LesLanguageService.Value.ParseSingle("your expression here;")` to parse a string into a Loyc tree. Once EC# is a viable programming language, you'll be able to use code quotes to produce Loyc trees at compile-time; most likely, quoted code will end up using `LNodeFactory` behind the scenes.
 
 The EC# printer is currently more mature than the LES printer, although the LES printer is the default. To print a node with the EC# printer, call `EcsNodePrinter.Print()`. To use the EC# printer by default when calling `LNode.ToString()`, set `LNode.Printer` to `EcsNodePrinter.Printer`. You could also use code like this:
 
-    :::C#
+~~~
     using (LNode.PushPrinter(EcsNodePrinter.Printer)) {
       /* print some Loyc trees with ToString() here */
     }
+~~~
 
 ### Important properties of Loyc nodes ###
 
@@ -198,8 +204,7 @@ Node comparisons with `Equals()` test for structural equality rather than refere
 
 Since `LNode`s are immutable, you'll typically use one of the "`With`" methods to create modified nodes:
 
-~~~~~
-:::cs
+~~~C#
  // For modifying Id nodes (WithName(x) can also be used with call
  // nodes; in that case it means WithTarget(Target.WithName(x))).
  public virtual  LNode WithName(Symbol name)
@@ -236,7 +241,7 @@ Since `LNode`s are immutable, you'll typically use one of the "`With`" methods t
  public         LNode WithRange(SourceRange range) { return With(range, Style); }
  public         LNode WithStyle(NodeStyle style)   { return With(Range, style); }
  public virtual LNode With(SourceRange range, NodeStyle style)
-~~~~~
+~~~
 
 Argument lists are stored in [RVList data structures](http://www.codeproject.com/Articles/26171/VList-data-structures-in-C).
 
@@ -244,39 +249,47 @@ Argument lists are stored in [RVList data structures](http://www.codeproject.com
 
 Occasionally a "splicing" operation is useful:
 
-    public CallNode WithSplicedArgs(int index, LNode from, Symbol listName)
-    public CallNode WithSplicedArgs(LNode from, Symbol listName)
-    public LNode WithSplicedAttrs(int index, LNode from, Symbol listName)
-    public LNode WithSplicedAttrs(LNode from, Symbol listName)
-    public static LNode MergeLists(LNode node1, LNode node2, Symbol listName)
+~~~C#
+ public CallNode WithSplicedArgs(int index, LNode from, Symbol listName)
+ public CallNode WithSplicedArgs(LNode from, Symbol listName)
+ public LNode WithSplicedAttrs(int index, LNode from, Symbol listName)
+ public LNode WithSplicedAttrs(LNode from, Symbol listName)
+ public static LNode MergeLists(LNode node1, LNode node2, Symbol listName)
+~~~
 
 "Splicing" refers to conditionally inserting the arguments of one node into another node, if the node calls an identifier with a particular `Name`. For example, if `fooCall` represents the code `foo(10, 11, 12)` and `child` represents the call `#splice(1, 2, 3)` then 
 
-    list.WithSplicedArgs(0, child, S.Splice);
+~~~C#
+ list.WithSplicedArgs(0, child, S.Splice);
+~~~
 
 Returns `foo(1, 2, 3, 10, 11, 12)` (S.Splice refers to the `#splice` symbol). On the other hand, if `child` represents the statement `x += y` (which is equivalently written as a call to `+=`, i.e. ``@`+=`(x, y)``), then 
 
-    list.WithSplicedArgs(0, child, S.Splice);
+~~~C#
+ list.WithSplicedArgs(0, child, S.Splice);
+~~~
 
 Returns `foo(x += y, 10, 11, 12)`. The point is, a splice operation inserts the arguments only if the node has the specified `Name`. In the first case the name matched, so splicing occurred, while in the second case there was no match; the `Name` of `x += y` is `+=`, so the splicing function simply inserts the node itself.
 
 You can also convert a single `LNode` into a list of nodes or vice versa, using these extension methods:
 
-    /// <summary>Interprets a node as a list by returning <c>block.Args</c> if 
-    /// <c>block.Calls(listIdentifier)</c>, otherwise returning a one-item list 
-    /// of nodes with <c>block</c> as the only item.</summary>
-    public static RVList<LNode> AsList(this LNode block, Symbol listIdentifier)
-    {
-    	return block.Calls(listIdentifier) ? block.Args : new RVList<LNode>(block);
-    }
+~~~C#
+/// <summary>Interprets a node as a list by returning <c>block.Args</c> if 
+/// <c>block.Calls(listIdentifier)</c>, otherwise returning a one-item list 
+/// of nodes with <c>block</c> as the only item.</summary>
+public static RVList<LNode> AsList(this LNode block, Symbol listIdentifier)
+{
+    return block.Calls(listIdentifier) ? block.Args : new RVList<LNode>(block);
+}
     
-    /// <summary>Converts a list of LNodes to a single LNode by using the list 
-    /// as the argument list in a call to the specified identifier, or, if the 
-    /// list contains a single item, by returning that single item.</summary>
-    /// <param name="listIdentifier">Target of the node that is created if <c>list</c>
-    /// does not contain exactly one item. Typical values of this parameter 
-    /// include "{}" and "#splice".</param>
-    public static LNode AsLNode(this RVList<LNode> list, Symbol listIdentifier)
-    {
-    	return list.Count == 1 ? list[0] : LNode.Call(listIdentifier, list, SourceRange.Nowhere);
-    }
+/// <summary>Converts a list of LNodes to a single LNode by using the list 
+/// as the argument list in a call to the specified identifier, or, if the 
+/// list contains a single item, by returning that single item.</summary>
+/// <param name="listIdentifier">Target of the node that is created if <c>list</c>
+/// does not contain exactly one item. Typical values of this parameter 
+/// include "{}" and "#splice".</param>
+public static LNode AsLNode(this RVList<LNode> list, Symbol listIdentifier)
+{
+    return list.Count == 1 ? list[0] : LNode.Call(listIdentifier, list, SourceRange.Nowhere);
+}
+~~~
