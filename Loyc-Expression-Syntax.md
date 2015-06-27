@@ -107,7 +107,7 @@ Every statement in an LES document is an expression, and any expression can be w
 
 Notice that inside parenthesis `()`, the three expressions are separated by commas, but inside the braced block, the two "statements" (which are also expressions) are separated by semicolons. Semicolons are also used at the top level (outside any parentheses or braces). 
 
-The last statement in a sequence can end with a semicolon. This is optional, and the semicolon has no effect. However, in a sequence of expressions separated by commas, a final comma ''does'' have a special meaning. In fact it can have two different meanings, depending on the context. In the method call `f(x,)`, f() is considered to have been given ''two'' parameters. The first parameter is `x`, and the second is the zero-length identifier, also known as the "missing" identifier because it is used to indicate that an expression was expected but missing. Writing `f(x,)` is not an error, but it may have no interpretation (which would lead to an error message at some point after parsing). A trailing comma can also indicate a tuple (more on that later).
+The last statement in a braced block can end with a semicolon. This is optional, and the semicolon has no effect. However, in a sequence of expressions separated by commas, a final comma _does_ have a special meaning. In fact it can have two different meanings, depending on the context. In the method call `f(x,)`, f() is considered to have been given _two_ parameters. The first parameter is `x`, and the second is the zero-length identifier, also known as the "missing" identifier because it is used to indicate that an expression was expected but missing. Writing `f(x,)` is not an error, but it may have no interpretation (which would lead to an error message at some point after parsing). A trailing comma can also indicate a tuple (more on that later).
 
 Perhaps these rules are not entirely logical, but they reflect the popular customs of many existing programming languages. Regardless of whether you're using commas or semicolons, the code always consists of "expressions".
 
@@ -170,6 +170,8 @@ Pure prefix notation is a bit clunky, so it will not be used very much. LES has 
        #return x;
     }
        #throw #new(NoWidgetsException());
+
+Note: may need to [add comma after '`}`'](https://github.com/qwertie/LoycCore/issues/3)
 
 However, this notation might be confusing when you first see it. "Why is there no #else?" you might wonder. "How do I even begin to parse that," you might say. Well,
 
