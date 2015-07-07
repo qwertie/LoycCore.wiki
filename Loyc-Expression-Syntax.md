@@ -486,7 +486,7 @@ Currently a newline `'\n'` does _not_ count as a space; it's not clear whether t
 
 ### Prefix & suffix precedence ###
 
-TODO: explain how `x*|y+z` parses as `x * (| (y + z))`, examine suffix operator behavior
+TODO: explain how `x * | y + z` parses as `x * (| (y + z))`, examine suffix operator behavior.
 
 Using LES in .NET
 -----------------
