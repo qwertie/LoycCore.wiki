@@ -471,7 +471,7 @@ The subexpression grammar of LES is [LL(1)](https://en.wikipedia.org/wiki/LL_gra
 - Error checking code is required to detect illegal mixing of `,` and `;`, as in `F(X + 1; Y + 1, Z + 1)`
 - Traditional LL(1) parsers require a separate rule and terminal (token type) for each precedence level. The LES parser could work this way in theory, with a multitude of different rules and token types, but since there are more than 20 precedence levels, the traditional approach is quite unwieldy. It is much simpler to use the "semantic predicate" feature of a parser generator to collapse all precedence levels into a single rule, and collapse all operators of a particular category (infix, prefix/infix, prefix/suffix) into a single token type.
 
-### What's a space? ###
+### The spacing rule ###
 
 Consider a superexpression like
 
@@ -483,9 +483,17 @@ The original definition of LES decided whether this was a superexpression or not
 
 Currently a newline `'\n'` does _not_ count as a space; it's not clear whether this matters.
 
+Just so we're clear, LES has two spacing rules, usually represented by defining separate tokens for `"("` and `" ("`:
+
+1. A call cannot use `" ("` - remove the space before the left parenthesis.
+2. The particles in a superexpression _cannot_ use `"("` - add a space before the left parenthesis.
+
+There are no special spacing rules that involve `'['` or `'{'`.
+
 ### Prefix & suffix precedence ###
 
 TODO: explain how `x * | y + z` parses as `x * (| (y + z))`, examine suffix operator behavior.
+
 
 Using LES in .NET
 -----------------
