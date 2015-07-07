@@ -120,12 +120,12 @@ LES supports the following kinds of subexpressions:
 - **Infix operators**: LES supports an infinite number of infix operators. The precedence table closely resembles C and Javascript, so for example `a.b = c + d.e * 5 == f && g` is parsed as `(a.b) = (((c + ((d.e) * 5)) == f) && g)`. Operators consist of a sequence of any of the punctuation characters `'~'|'!'|'%'|'^'|'&'|'*'|'-'|'+'|'='|'|'|'<'|'>'|'/'|'?'|':'|'.'|'$'`. There is a set of "built in" operators (which have an entry in the precedence table) and the precedence of additional operators is derived from that table using a short list of rules (e.g. `&|^` is defined as having the same precedence as `^`.) Finally, infix operators can be derived from non-punctuation characters by writing a backquoted string, e.g. ``x `Foo` y`` is equivalent to `Foo(x, y)`. The infix operators `>>`, `<<`, `&`, `|` and `^` are not allowed to be mixed with certain other operators, because their precedence is a potential source of bugs. For example, `x & 7 == 0` is considered a syntax error, although the parser will still produce a tree from it (`@&(x, @==(7, 0))`). Backquoted operators have a similar restriction (for full details, see "Precedence").
 - **Prefix operators**: Most infix operators can also be used as prefix operators; the precedence of a prefix operator is not related to the infix operator of the same name (e.g. `x * -y - -z` is parsed as `(x * (-y)) - (-z)`).
 - **Suffix operators**: LES supports the C prefix/suffix operators `++` and `--` and any other operators surrounded by `+` or `-`, e.g. `+++` and `-<>-` can act as prefix or suffix operators.
-- **Parenthesized expressions and tuples**. You can, of course, use parentheses `(...)` for grouping, to override the natural precedence of operators. Tuples are supported too, but each item in a tuple must be separated by semicolons rather than commas as in most languages (there are two reasons for this, explained below when we discuss "superexpressions"). Tuples represent calls to the identifier `#tuple`. Empty parentheses `()` are a synonym for `#tuple()`, `(foo;)` parses as `#tuple(foo)` and both `(A; B)` and `(A; B;)` produce the same syntax tree as `#tuple(A, B)`.
+- **Parenthesized expressions and tuples**. You can, of course, use parentheses `(...)` for grouping, to override the natural precedence of operators. Tuples are supported too, but each item in a tuple must be separated by semicolons rather than commas as in most languages (there are two reasons for this, explained below under '[Subtleties](#subtleties)'). Tuples represent calls to the identifier `#tuple`. Empty parentheses `()` are a synonym for `#tuple()`, `(foo;)` parses as `#tuple(foo)` and both `(A; B)` and `(A; B;)` produce the same syntax tree as `#tuple(A, B)`.
 - **Bracket lookup**: Typically used for array indexing or map lookup. A bracket expression `L[A, B]` is parsed into a call to ``@`[]` ``, specifically ``@`[]`(L, A, B)``.
 - **Generics**: The most popular notation for generics, `Foo<T>`, is highly ambiguous, so LES uses generic notation invented for [D](http://dlang.org), which involves exclamation marks: `List!T` or `List!(T)` are both parsed into `#of(List, T)`. When parentheses are used, the binary `!` operator works differently than most other operators. It is actually an N-ary operator: it puts the left-hand side in a list of length 1, then parses the contents of `(...)` as if it were an argument list, appending the arguments to the list. For example, `Foo!(a,b,c)` is parsed into `#of(Foo, a, b, c)`. Please note that `Foo!X.Y` is parsed like `(Foo!X).Y`.
 - **Braced blocks**: A list of statements in braces is parsed into a call to ``@`{}` ``. The grammar inside a braced block `{...}` is identical to that of a grouping or tuple expression `(...)`: a list of expressions separated, or terminated, by semicolons. It makes no difference whether the final expression is followed by a semicolon (`{X}` and `{X;}` both mean ``@`{}`(X)``). Empty statements are permitted; they are parsed into ```@`` ```(e.g. `{;;}` is equivalent to ```{ @``; @``; }```.
 
-Here is a typical LES subexpression, showing that braced blocks can be embedded:
+Here is a typical LES subexpression, showing that braced blocks can be embedded in expressions:
 
     function(first_argument,
         second_argument,
@@ -135,7 +135,7 @@ Here is a typical LES subexpression, showing that braced blocks can be embedded:
         }
     )
 
-You may occasionally see the term "Prefix notation". Prefix notation is a subset of the expression grammar that includes only identifiers (including special ones), literals, calls, and attributes (see below). Any [Loyc tree](Loyc-trees) can be expressed in prefix notation; for example, `p = A!B[X,Y]` can be expressed in prefix notation as 
+You may occasionally see the term "Prefix notation". Prefix notation is a subset of the expression grammar that includes only identifiers (including special ones), literals, calls, and attributes (introduced below). Any [Loyc tree](Loyc-trees) can be expressed in prefix notation; for example, `p = A!B[X,Y]` can be expressed in prefix notation as 
 
     @=(p, @`[]`(#of(A, B), X, Y))
     
@@ -151,7 +151,7 @@ Top-level expressions
 An LES file consists of a list of statements (i.e. top-level expressions) that are separated or terminated by semicolons (`;`), as if the file were enclosed in curly braces. It would be possible to allow either `;` or `,` as a separator, but requiring semicolons allows the parser to catch certain mistakes earlier, without relying on indentation or newlines to choose error messages. For example, without this rule, the error on line 1 would not be detected until the end:
 
 ~~~C#
-foo(2 * (x = y + z), // line 1
+foo(2 * (x = y + z), 0 // line 1
 if happy { 
   Smile(); 
 } else { 
@@ -283,7 +283,7 @@ Note that both of these statements are legal and have virtually the same meaning
     Foo(x);  // Subexpression
     Foo (x); // Superexpression
 
-The only difference is that, in the second case, `x` is considered to be inside parentheses (i.e. `Foo (x)` is equivalent to `Foo((x))`, see "Subtleties" below).
+The only difference is that, in the second case, `x` is considered to be inside parentheses (i.e. `Foo (x)` is equivalent to `Foo((x))`, see '[Subtleties](#subtleties)').
 
 ### Forgotten semicolons ###
 
@@ -375,7 +375,7 @@ LES supports the following kinds of literals:
 * 64-bit integers, e.g. `1234L`
 * 64-bit unsigned integers, e.g. `1234uL`
 * Double-precision floats, e.g. `18.0` or `18d`
-* Single-precision floats, e.g. `18.0f` or `18f`. Hex literals are also supported, e.g. `0xABp12`
+* Single-precision floats, e.g. `18.0f` or `18f`. Hex literals are also supported, e.g. `0xABp12` or `0x0.Cp0`
 * Booleans: `@true` and `@false`
 * Void: `@void` (refers to `@void.Value` in Loyc.Essentials.dll)
 * Characters, e.g. `'a'` or `'\n'`. Characters are Unicode, but under .NET, characters are limited to 16 bits. Hopefully proper 21-bit Unicode characters can be supported somehow, someday.
