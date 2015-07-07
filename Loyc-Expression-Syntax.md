@@ -451,14 +451,18 @@ Subtleties
 
 There is a slight semantic difference between `,` and `;`; a comma is always treated as a _separator_, while a semicolon is a _separator or terminator_. That is, `{ A; B }` and `{ A; B; }` both count as two statements. In contrast, while `F(A, B)` counts as two arguments, `F(A, B,)` counts as three (the third one is missing, and ```@`` ``` is inserted as a placeholder in the syntax tree). And while ',' is almost always used to separate arguments (parameters) in an argument list, `;` is also allowed, in case the programmer has a stylistic reason to want to use it; `F(A; B;)` counts as two arguments, not three. Semicolons and commas cannot be mixed in the same context; `F(A; B, C)` is an error.
 
+### Parenthesis & Style ###
+
+If an expression uses parentheses for grouping, this fact is encoded in the tree by attaching a `#trivia_inParens` attribute, unless there is a `'['` token after the opening `(`. Thus, for example, the parser produces the same result for `2 * (x+1)` and `2 * ([#trivia_inParens] x + 1)`. Similarly, the parser produces the same result for `2 * x + 1` and `([] 2 * x) + 1`.
+
+The C# Loyc tree implementation reserves 8 "style" bits, intended for tracking other [style distinctions](http://loyc.net/doc/code/namespaceLoyc_1_1Syntax.html#abc3eedb6b204244ecdfdfeacb1d433b8) such as the difference between `11` and `0xB`, and the difference between `2 + 2` and `@+(2, 2)`. These bits are the only mutable state in an [LNode](http://loyc.net/doc/code/classLoyc_1_1Syntax_1_1LNode.html).
+
 ### Why semicolons in tuples? ###
 
 There are two reasons why elements of a tuple must be separated by semicolons instead of commas:
 
 1. The main reason is to make `Foo (X, Y)` into a syntax error, which prevents a programmer from accidentally treating `Foo` as a one-argument function.
 2. Note that `Foo(x,)` is considered to be a function of two arguments, but `Foo(x;)` is considered to be a function of one argument. We need a way to represent tuples of one argument. We could require one-arg tuples to be explicit (`#tuple(x)`), but some languages (e.g. Python) offer the syntax `(x,)` for this purpose. However, according the logic above, `(x,)` should be a tuple of _two_ items in LES, while `(x;)` is more logically understood as a tuple of size one.
-
-If an expression uses parentheses for grouping, this fact is encoded in the tree by attaching a `#trivia_inParens` attribute, unless there is a `'['` token after the opening `(`. Thus, for example, the parser produces the same result for `2 * (x+1)` and `2 * ([#trivia_inParens] x + 1)`. Similarly, the parser produces the same result for `2 * x + 1` and `([] 2 * x) + 1`.
 
 ### Grammar classification ###
 
