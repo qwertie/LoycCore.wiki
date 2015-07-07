@@ -484,7 +484,12 @@ The original definition of LES decided whether this was a superexpression or not
 
 Currently a newline `'\n'` does _not_ count as a space; it's not clear whether this matters.
 
-## Using LES in .NET ##
+### Prefix & suffix precedence ###
+
+TODO: explain how `x*|y+z` parses as `x * (| (y + z))`, examine suffix operator behavior
+
+Using LES in .NET
+-----------------
 
 To use LES in .NET, simply call `LesLanguageService.Value` (in Loyc.Syntax.dll) to get an `ILanguageService` object that supports parsing LES text and printing Loyc trees as LES text. Call `Print(node)` to print and `Parse(text)` to parse:
 
