@@ -213,21 +213,19 @@ Now that you know what a superexpression _looks_ like, let's talk about what it 
     };
 ~~~
 
-This actually overlaps the expression grammar; in case of ambiguity, normal expressions win. For example, `X * Y` could be parsed as a superexpression meaning `X(*Y)`, but this does not happen, because normal expressions take priority.
-
 Remember that a superexpression is always a part of a list of expressions, so a superexpression is always terminated by `";"`, `","`, EOF, or one of the closers ")", "]" or "}". The last part of a superexpression does not allow "full" expressions, in order to maximize the chances of getting a syntax error if you forget a semicolon after `"}"`.
 
 This is the key tradeoff of LES. C allows you to write
 
      while (false) {}
      if (c) {} else {}
-     return 0;
+     x++;
 
-with no semicolon after any of the closing braces, but LES requires an explicit signal that each statement is terminating. The above code will only give a parse error when it reaches '0', since literals are not allowed after the first braced block. The correct LES code is
+with no semicolon after any of the closing braces, but LES requires an explicit signal that each statement is terminating. The above code will only give a parse error when it reaches `++`, since operators are not allowed after the first braced block. The correct LES code is
 
      while (false) {};
      if (c) {} else {};
-     return 0;
+     x++;
 
 Since LES is a language with no keywords, it's important to understand how the parser can distinguish superexpressions from subexpressions. Often it's obvious: `return 0` is not a valid subexpression, so it must be a superexpression. 
 
@@ -442,11 +440,16 @@ There are two reasons why elements of a tuple must be separated by semicolons in
 
 If an expression uses parentheses for grouping, this fact is encoded in the tree by attaching a `#trivia_inParens` attribute, unless there is a `'['` token after the opening `(`. Thus, for example, the parser produces the same result for `2 * (x+1)` and `2 * ([#trivia_inParens] x + 1)`. Similarly, the parser produces the same result for `2 * x + 1` and `([] 2 * x) + 1`.
 
+### Grammar classification ###
+
+The grammar of superexpressions overlaps that of subexpressions, because many infix operators can also be prefix operators; in case of ambiguity, normal expressions win. For example, `X * Y` could be parsed as a superexpression meaning `X(*Y)`, but this does not happen, because normal expressions take priority.
+
 The subexpression grammar of LES is [LL(1)](https://en.wikipedia.org/wiki/LL_grammar), if superexpressions are omitted, except that additional error checks are required. LES with superexpressions is "augmented" LL(2). The grammar must be augmented with additional logic because a plain BNF grammar is ambiguous:
 
+- Subexpressions require prioritization over superexpressions to disambiguate the two.
 - In an LL(k) parser, specialized code is needed to distinguish "plain" parens `(X+Y)` from tuples like `(X+Y;)` without resorting to unlimited lookahead.
 - Error checking code is required to detect illegal mixing of `,` and `;`, as in `F(X + 1; Y + 1, Z + 1)`
-- Since many infix operators can also be prefix operators, superexpressions are ambiguous and require prioritization to disambiguate. For example, `X - Y` could be parsed as the superexpression `X (-Y)`, but this does not happen, because normal expressions take priority.
+- Traditional LL(1) parsers require a separate rule and terminal (token type) for each precedence level. The LES parser could work this way in theory, with a multitude of different rules and token types, but since there are more than 20 precedence levels, the traditional approach is quite unwieldy. It is much simpler to use the "semantic predicate" feature of a parser generator to collapse all precedence levels into a single rule, and collapse all operators of a particular category (infix, prefix/infix, prefix/suffix) into a single token type.
 
 ### What's a space? ###
 
