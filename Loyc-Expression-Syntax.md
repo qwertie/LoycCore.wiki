@@ -180,8 +180,7 @@ After the optional square brackets there is (an LL(2) decision between)
 1. A normal subexpression (see the previous section), or
 2. A superexpression (see the next section)
 
-Superexpressions
-----------------
+### Superexpressions ###
 
 In LLLPG notation, we might write the grammar of a superexpression as:
 
