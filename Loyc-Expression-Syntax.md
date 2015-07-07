@@ -1,13 +1,13 @@
-I originally introduced LES, LLLPG and Loyc trees with a [CodeProject article](http://www.codeproject.com/Articles/606610/LLLPG-2cplusLoycplustrees-2cplusandplusLES-2cpluso). No one seemed interested at the time, but I still have big hopes.
+LES is an interchange format for syntax trees, comparable to s-expressions but designed for languages in the Algol family such as C, C++, C#, Java, EcmaScript, and Python. It can be described as "XML for code": just as XML is a tree structure that assigns no particular meaning to tags and attributes, likewise LES represents syntax trees without assigning any particular meaning to them.
 
-LES is simply a textual representation of [[Loyc trees]], nothing more. In other words, it's an AST interchange format (AST = Abstract Syntax Tree), and a way of representing syntax independently of semantics. In comparison with the syntax trees inside most compilers, Loyc trees are designed to have an almost LISP-like simplicity. Meanwhile, the LES language is designed to resemble popular modern languages like C, Rust, and Python, while remaining fairly simple (in terms of parser size) and concise.
+LES is a C-like language with `{braced blocks}` and expressions that end in semicolons; its parser is much simpler than C itself. The output of the LES parser is a list of expressions, in the form of tree structures called [Loyc trees](Loyc-trees). In comparison with the syntax trees inside most compilers, Loyc trees are designed to have an almost LISP-like simplicity.
 
 LES is designed to look like "typical" programming languages. Here is an example of LES code:
 
 ~~~C#
     [#static] fn factorial(x::int)::int {
       var result = 1;
-      for (, x > 1, x--) 
+      for (; x > 1; x--) 
         result *= x;
       return result;
     };
@@ -18,7 +18,7 @@ The above code uses a feature called "superexpressions" to make it more readable
 ~~~C#
     [#static] fn(factorial(x::int)::int, {
       var(result = 1);
-      for((, x > 1, x--), result *= x);
+      for((; x > 1; x--), result *= x);
       return(result);
     });
 ~~~
@@ -28,7 +28,7 @@ Or it can be written in "pure prefix notation", which uses `@identifiers-with-at
 ~~~C#
     [#static] fn(@::(factorial(@::(x,int)),int), @`{}`(
       var(@=(result, 1)),
-      for((@``, @>(x, 1), @suf--(x)), @*=(result, x));
+      for(#tuple(@``, @>(x, 1), @suf--(x)), @*=(result, x));
       return(result);
     ));
 ~~~
@@ -61,88 +61,20 @@ The C# code, in turn, looks like this when printed as LES code:
 
 ![](LesExample.png)
 
+A full grammar of LES is provided separately. This document defines LES in a less formal manner. The specification is in beta, not finalized.
+
 ## Design goals ##
 
-My goals are:
-
 * **Concision**: LES is not XML! It should not be weighed down by its own syntax.
-* **Familiarity**: LES should resemble popular languages.
+* **Familiarity**: LES should resemble popular languages, especially C/C++/Java.
 * **Utility**: although LES can represent syntax trees from any language, its syntax should be powerful enough to be the basis for a general-purpose language.
-* **Light on parenthesis**: I'm sick of typing lots of parenthesis in C-family languages. LES is my chance to decrease the amount of Shift-9ing and Shift-0ing that programmers do every day.
-* **Simplicity**: the parser should be as simple as possible while still meeting the above goals, because (1) this will be the default parser and printer for Loyc trees and will be bundled with the Loyc tree code, so it should not be very large, and (2) this is the bootstrapping language for LLLPG so (for my own sake) it can't be too complex. That said, I am willing to sacrifice a bit of simplicity to support "Python mode" (see below).
+* **Light on parenthesis**: Less Shift-9ing and Shift-0ing for Less [RSI](https://en.wikipedia.org/wiki/Repetitive_strain_injury).
+* **Simplicity**: the parser should be as simple as possible while meeting the above goals.
 
-To illustrate the complexity of LES, I cite these line counts (including comments, not including standard lexer/parser base class and number-parsing helpers (in the `G` class) that are shared with the EC# parser):
+![](LesSyntaxHighlighting.png)
 
-* Lexer grammar ([LLLPG](http://www.codeproject.com/Articles/664785/A-New-Parser-Generator-for-Csharp)): 215 lines of LES
-* Lexer helper code & value parsers: 666 lines of C#
-* IndentTokenGenerator (for Python mode): over 300 lines, including a general-purpose base class designed for languages as varied as Python and Haskell. A single-purpose scanner would have been simpler.
-* TokensToTree: 117 lines of C# (this is an intermediate stage that groups tokens inside parenthesis, braces, and square brackets. It is designed to be re-used directly by other parsers)
-* Parser grammar (LLLPG): 201 lines of LES
-* Parser helper code: 263 lines of C#
-* Total: 1462 lines + extra for Python mode
-
-Obviously this is far from the smallest parser in the world, but it's in the same ballpark as XML. LLLPG expands the 416 lines of grammar code to 2270 lines of C#.
-
-## Statements & expressions ##
-
-An LES document is a sequence of "statements". In LES, unlike many other languages, there is no distinction between "statements" and "expressions" except that statements are parsed slightly differently. For example, statements are separated by semicolons, but expressions are separated by commas.
-
-This is only a stylistic difference; it's like in English you can say either
-
-> Bob made a sandwich; Alice ate it. 
-
-or
-
-> Bob made a sandwich, and alice ate it. 
-
-Every statement in an LES document is an expression, and any expression can be written as a statement. Statements can be separated with semicolons (or, in many cases, by newlines; that's called "Python mode" and we'll ignore it for now). Inside `(parenthesis)` or `[square brackets]`, you cannot use semicolons; expressions must be separated by commas instead. Inside braces, you use semicolons again. For example:
-
-    function(first_argument,
-        second_argument,
-        third_argument + {
-            substatement();
-            another_one(x, y, z)
-        }
-    );
-
-Notice that inside parenthesis `()`, the three expressions are separated by commas, but inside the braced block, the two "statements" (which are also expressions) are separated by semicolons. Semicolons are also used at the top level (outside any parentheses or braces). 
-
-The last statement in a braced block can end with a semicolon. This is optional, and the semicolon has no effect. However, in a sequence of expressions separated by commas, a final comma _does_ have a special meaning. In fact it can have two different meanings, depending on the context. In the method call `f(x,)`, f() is considered to have been given _two_ parameters. The first parameter is `x`, and the second is the zero-length identifier, also known as the "missing" identifier because it is used to indicate that an expression was expected but missing. Writing `f(x,)` is not an error, but it may have no interpretation (which would lead to an error message at some point after parsing). A trailing comma can also indicate a tuple (more on that later).
-
-Perhaps these rules are not entirely logical, but they reflect the popular customs of many existing programming languages. Regardless of whether you're using commas or semicolons, the code always consists of "expressions".
-
-## Prefix notation ##
-
-Let me describe a simple subset of LES, the "prefix notation". Prefix notation is nothing more than expressing everything as if it was made out of method calls. Basically it's LISP, but with Loyc trees instead of S-expressions.
-
-For example, C# code like:
-
-~~~C#
-     if (x > 0) {
-        Console.WriteLine("{0} widgets were completed.", x);
-        return x;
-     } else
-        throw new NoWidgetsException();
-~~~
-
-might be represented in prefix notation as:
-
-~~~C#
-     #if(@>(x, 0), @`{}`(
-        @.(Console, WriteLine)("{0} widgets were completed.", x),
-        #return(x)
-     ),
-        #throw(#new(NoWidgetsException()))
-     );
-~~~
-
-The prefix "@" introduces an identifier that contains special characters, and then the backquotes are added for identifiers with _very_ special characters. So in ``@`{}` ``, the actual identifier name is `{}`, which is the built-in "function" that represents a braced block. Similarly `@>` and `@.` represent the identifiers ">" and ".". Please note that '#' is not considered a special character, nor is it an operator; in LES, # is just an identifier character, just as an underscore _ is an identifier character in the C family. However, # is special by convention, because it is used to mark identifiers that represent keywords in a programming language.
-
-The @ sign is not part of the identifier. After the @ sign, the tokenizer expects a sequence of letters, numbers, operator characters, underscores, and # signs. For example, `@you+me=win!` is a single token representing the identifier `you+me=win!`. Note that when I talk about "operator characters", this does _not_ include the characters ``, ; { } ( ) [ ] ` " #`` (`#` counts as an identifier character; it's allowed after @, but it's not treated as punctuation). If you need extra-special characters such as these, enclose the identifier in backquotes after the @ sign. Escape sequences are allowed within the backquotes, including ``\` `` for the backquote itself. For example, ``@`{\n}` `` represents `{\n}` where `\n` represents a newline character.
-
-Identifiers can contain apostrophes _without_ using @, e.g. `That'sJustGreat` (there are several languages that use apostrophes in identifiers). However, an apostrophe cannot be the first character or it will be interpreted as a character literal (e.g. `'A'` is the character 'A').
-
-## Comments & stuff ##
+Comments & stuff
+----------------
 
 Comments in LES work like C#, C++, Java, and many other languages:
 
@@ -159,228 +91,232 @@ Comments in LES work like C#, C++, Java, and many other languages:
     /* Multi-line comments can be /* nested */ as you see here. */
 ~~~
 
-Comments can be embeded in Loyc trees, but they are not yet recorded by the LES and EC# parsers.
+Comments can be embeded in Loyc trees. **TODO**: enhance the LES parser to attach comments to nodes.
 
-## Expressions & superexpressions ##
+Statements & expressions
+------------------------
 
-Pure prefix notation is a bit clunky, so it will not be used very much. LES has an infinite number of "built-in" operators, and a notation called "superexpressions", so that the above code can be represented in a more friendly way:
+An LES document is a sequence of "statements" separated, or terminated, by semicolons. In LES, unlike many other languages, there is no distinction between "statements" and "expressions". However, there is a distinction between "top-level expressions" and "subexpressions". Also, in some contexts, expressions are separated by semicolons, while in others they are separated by commas. The rules are _fairly_ predictable for C programmers.
 
-    #if x > 0 {
-       Console.WriteLine("{0} widgets were completed.", x);
-       #return x;
-    }
-       #throw #new(NoWidgetsException());
+By convention, we may say that an expression is a "statement" if it appears at the top level or within a `{braced block}`, where it must end with a semicolon. It's a stylistic issue only; it's like in English you can say either
 
-Note: may need to [add comma after '`}`'](https://github.com/qwertie/LoycCore/issues/3)
+> Bob made a sandwich; Alice ate it. 
 
-However, this notation might be confusing when you first see it. "Why is there no #else?" you might wonder. "How do I even begin to parse that," you might say. Well,
+or
 
-* Braces {...} are simply subexpressions that will be treated as calls to the special identifier `{}`. Inside braces, each argument to the `{}` pseudo-function will end with a semicolon (the semicolon on the final statement is optional).
-* There will be an unlimited number of binary operators such as `+`, `-`, `!@$*`, `>>`, and so on. An operator such as `&|^` will correspond to a call to `&|^`, e.g. `x != 0`  is simply a friendly representation of `@!=(x, 0)`. In the interest of simplicity, the precedence of each operator will be determined automatically based on the name of the operator and a fixed set of rules. For example, the operator `~=` has a very low precedence based on a rule that says "an operator whose name ends in '=' will have the same precedence as the assignment operator '='". This design allows LES to be "context-free"; an LES parser is virtually stateless and does not need a "symbol table" of any kind. A person reading LES only needs to know the precedence rules in order to figure out the precedence of a new operator that he or she has never seen before.
-* LES will have "super-expressions", which are multiple expressions juxtaposed together with no separator except a space. If a "super-expression" contains more than one expression, the first expression contains a call target and the other expressions are arguments. For example, `a.b c + d e`;  parses as three separate expressions: `a.b`, `c + d`, and `e`. After gathering this expression list, the parser treats the final "tight" expression in the first expression as "calling" the others (explanation below). Thus, together, the three expressions will be shorthand for `a.b(c + d, e);`. Quite by accident, this notation supports a subset of LISP. For instance `(f 1 2 (g 3 4))` means `f(1, 2, g(3, 4))`, just as it does in LISP.
+> Bob made a sandwich, and alice ate it. 
 
-By the way, LES also supports "non-punctuation" operators in two different ways:
+First, let's discuss "normal" (sub)expressions. After that we'll discuss top-level statements, which allow some additional syntax.
 
-* The backslash `\` prefix can be used to form operators that contain letters and numbers as well as punctuation. For example, `\div` and `\+/`  are binary or prefix operators; `a \div b`  is equivalent to `div(a, b)` and `a \+/ b`  is equivalent to `@+/(a, b)`. If you need extra-special characters, enclose the operator in backquotes (``\`/*\n*/` ``). Tentatively, an operator's precedence is unchanged when it starts with `\` (e.g. `a \% b` and `a % b` are equivalent), even if backquotes are used after the backslash. If the operator ends with a letter or number, the default precedence is used, which is very low, just above `=` (e.g. `x = a || b \when c > 0` means `x = when(a || b, c > 0)`.
-* The operator name can be surrounded in backquotes. Like the backslash, this allows the operator to contain letters, digits and punctuation. It also changes the precedence to be above comparisons and below ranges, bitwise and/or/not, and add/subtract. For example, ``x == p `or` q..q+1`` is parsed as `x == (or(p, q..(q+1)))`, whereas ``x == p \or q..q+1`` is parsed `or(x == p, q..(q+1))`.
+Subexpressions
+--------------
 
-I realize that "superexpressions" might be confusing at first, but I think this design allows a rather elegant way to write "expressions" as if they were "statements". For example, the following is a valid expression:
+LES supports the following kinds of subexpressions:
 
-    if a == null {
-      b();
-    } else {
-      c();
+- **Identifiers**. Normal identifiers are similar to other languages, e.g. `foo`, `foo2`, `_x`. LES is a keyword-free language, so words like `if` and `while` that are keywords in most languages are just normal identifiers in LES. Identifiers can contain apostrophes, except as the first character, so `I'mHappy` and `Foo'` are also valid identifiers. The characters `#` and `_` are not considered punctuation in LES; they is treated like letters. Thus `__STDC__` and `#ifndef` are "normal" identifiers in LES. 
+- **Special identifiers**. In LES, an identifier can contain any and all unicode characters. To include special characters in an identifier, use the prefix `@`. After `@` you can write an identifier composed of digits, letters, and operator characters (`'0'..'9'|'a'..'z'|'A'..'Z'|'_'|'#'|'\''|'~'|'!'|'%'|'^'|'&'|'*'|'-'|'+'|'='|'|'|'<'|'>'|'/'|'?'|':'|'.'|'$'`). To include _really_ special characters, add backquotes around the identifier text (in addition to `@`). For example, `@you+me=win!` is a single token representing the identifier `you+me=win!`, while ``@`{}` `` represents the identifier named `{}` which is the built-in "function" that represents a braced block. Similarly `@>` and `@.` represent the identifiers "`>`" and "`.`". The empty identifier ```@`` ``` is also permitted, and the backquoted string can include C-style escape sequences such as ``@`\n` `` (newline character #10). If a "normal" identifier is prefixed by `@`, the parser is allowed to interpret it as a literal; currently, `@false`, `@true` and `@null` are defined as literal values, not identifiers.
+- **Literals**: LES supports literals of primitive types (64 bits or less), including booleans, integers, floating point, booleans and strings.
+- **Calls**: as in C, `F(A, B)` is a pseudo-operator for "calls". Calls are a fundamental construct, and they do not necessarily represent calls to functions, e.g. `#var(int, x)` is a call that conventionally represents a declaration of a variable named `x`. An operator expression like `A + B` is always parsed into a call like `@+(A, B)`. LES allows missing arguments, which are represented by the empty identifier ```@`` ```, e.g. `F(X, , Z)` is short for `F(X,)` and ```F(X, @``, Z)``` and `F(,)` is short for ```F(@``, @``)```. The arguments to a call are separated by `,` by convention, but `;` is also permitted as a separator.
+- **Infix operators**: LES supports an infinite number of infix operators. The precedence table closely resembles C and Javascript, so for example `a.b = c + d.e * 5 == f && g` is parsed as `(a.b) = (((c + ((d.e) * 5)) == f) && g)`. Operators consist of a sequence of any of the punctuation characters `'~'|'!'|'%'|'^'|'&'|'*'|'-'|'+'|'='|'|'|'<'|'>'|'/'|'?'|':'|'.'|'$'`. There is a set of "built in" operators (which have an entry in the precedence table) and the precedence of additional operators is derived from that table using a short list of rules (e.g. `&|^` is defined as having the same precedence as `^`.) Finally, infix operators can be derived from non-punctuation characters by writing a backquoted string, e.g. ``x `Foo` y`` is equivalent to `Foo(x, y)`. The infix operators `>>`, `<<`, `&`, `|` and `^` are not allowed to be mixed with certain other operators, because their precedence is a potential source of bugs. For example, `x & 7 == 0` is considered a syntax error, although the parser will still produce a tree from it (`@&(x, @==(7, 0))`). Backquoted operators have a similar restriction (for full details, see "Precedence").
+- **Prefix operators**: Most infix operators can also be used as prefix operators; the precedence of a prefix operator is not related to the infix operator of the same name (e.g. `x * -y - -z` is parsed as `(x * (-y)) - (-z)`).
+- **Suffix operators**: LES supports the C prefix/suffix operators `++` and `--` and any other operators surrounded by `+` or `-`, e.g. `+++` and `-<>-` can act as prefix or suffix operators.
+- **Parenthesized expressions and tuples**. You can, of course, use parentheses `(...)` for grouping, to override the natural precedence of operators. Tuples are supported too, but each item in a tuple must be separated by semicolons rather than commas as in most languages (there are two reasons for this, explained below when we discuss "superexpressions"). Tuples represent calls to the identifier `#tuple`. Empty parentheses `()` are a synonym for `#tuple()`, `(foo;)` parses as `#tuple(foo)` and both `(A; B)` and `(A; B;)` produce the same syntax tree as `#tuple(A, B)`.
+- **Bracket lookup**: Typically used for array indexing or map lookup. A bracket expression `L[A, B]` is parsed into a call to ``@`[]` ``, specifically ``@`[]`(L, A, B)``.
+- **Generics**: The most popular notation for generics, `Foo<T>`, is highly ambiguous, so LES uses generic notation invented for [D](http://dlang.org), which involves exclamation marks: `List!T` or `List!(T)` are both parsed into `#of(T)`. When parentheses are used, the binary `!` operator works differently than most other operators. It is actually an N-ary operator: it puts the left-hand side in a list of length 1, then parses the contents of `(...)` as if it were an argument list, appending the arguments to the list. For example, `Foo!(a,b,c)` is parsed into `#of(Foo, a, b, c)`. Please note that `Foo!X.Y` is parsed like `(Foo!X).Y`.
+- **Braced blocks**: A list of statements in braces is parsed into a call to ``@`{}` ``. The grammar inside a braced block `{...}` is identical to that of a grouping or tuple expression `(...)`: a list of expressions separated, or terminated, by semicolons. It makes no difference whether the final expression is followed by a semicolon (`{X}` and `{X;}` both mean ``@`{}`(X)``). Empty statements are permitted; they are parsed into ```@`` ```(e.g. `{;;}` is equivalent to `{ @``; @``; }`.
+
+Here is a typical LES subexpression, showing that braced blocks can be embedded:
+
+    function(first_argument,
+        second_argument,
+        third_argument + {
+            substatement();
+            another_one(x, y, z)
+        }
+    )
+
+You may occasionally see the term "Prefix notation". Prefix notation is a subset of the expression grammar that includes only identifiers (including special ones), literals, calls, and attributes (see below). Any [Loyc tree](Loyc-trees) can be expressed in prefix notation; for example, `p = A!B[X,Y]` can be expressed in prefix notation as 
+
+    @=(p, @`[]`(#of(A, B), X, Y))
+    
+and `System.Console.WriteLine("Hello")` can be expressed as 
+
+    @.(@.(System, Console), WriteLine)("Hello") 
+
+which means `(@.(@.(System, Console), WriteLine))("Hello")`.
+
+Top-level expressions
+---------------------
+
+An LES file consists of a list of statements (i.e. top-level expressions) that are separated or terminated by semicolons (`;`), as if the file were enclosed in curly braces. It would be possible to allow either `;` or `,` as a separator, but requiring semicolons allows the parser to catch certain mistakes earlier, without relying on indentation or newlines to choose error messages. For example, without this rule, the error on line 1 would not be detected until the end:
+
+    foo(2 * (x = y + z), // line 1
+    if happy { 
+      Smile(); 
+    } else { 
+      Frown();
     };
 
-and it actually means:
+Every list of expressions in LES is a list of "top-level" expressions (whether it's an argument list, a tuple, a braced block or the file as a whole). A top-level expression is special: it can have attributes attached to it, and can use the "superexpression" notation.
 
-    if(a == null, { b(); }, else, { c(); });
+### Attributes ###
 
-which, in turn, is shorthand for:
+    avgSpeed = ([miles] 0.25) / ([seconds] 2.68);
 
-    if(@==(a, null), @`{}`( b(); ), else, @`{}`( c(); ));
+Every node in a Loyc tree conceptually has an _attribute list_, which is a "side channel" for storing additional information. Every top-level expression can begin with a single list of attributes enclosed in `[square brackets]`; the contents of the square brackets are parsed the same way as an argument list. For example, in
 
-All three inputs are parsed into the same Loyc tree.
+    [Foo(), X + 1] ++X;
 
-Please note that none of this has any "built-in" meaning to LES. LES doesn't care if there is an `else` or not, it doesn't care if you use `#if` or `if`, LES doesn't give any built-in semantics to anything. LES is merely a syntax--a text representation of a Loyc tree.
+Two attributes, `Foo()` and `X + 1`, are attached to the prefix expression `++X`.
 
-So the answer to questions like "why is there no #else" or "why did you use '#if' in one place, but 'if' in another place" is, first of all, that LES doesn't define any rules. Programming languages define these kinds of rules, but LES is not a programming language. It is just a textual representation of a data structure.
+After the optional square brackets there is (an LL(2) decision between)
 
-It is easy enough for the parser to parse a series of expressions. Basically, whenever you see two identifiers side-by-side (or other "atoms" such as numbers or braced blocks), like `foo bar`, that's the boundary between two expressions in a superexpression. When the parser sees a superexpression, it must decide how to join the "tail" expressions to the "head" expression. For example, this superexpression:
+1. A normal subexpression (see the previous section), or
+2. A superexpression (see the next section)
 
-    a = b.c {x = y} z;
+Superexpressions
+----------------
 
-Consists of the expressions `a = b.c`, `{x = y}` and `z`. How will these expressions be combined? My plan is basically that the other expressions are added to the first expression as though you had written this instead:
+In LLLPG notation, we might write the grammar of a superexpression as:
 
-    a = b.c({x = y}, z);
+    rule SuperExpr @[
+        TT.ID Expr Particle*
+    ];
 
-So it's as if the first space character that separates the first and second expressions is replaced with '(', a ')' is added at the end, and commas are added between the other expressions. "b.c" is what I am calling a "tight expression" because the operators in the expression (e.g. ".") are tightly bound (high precedence), and the expression is normally written without space characters. Confused yet?
+In other words, it starts with an identifier, followed an expression, followed by zero or more "Particles", where a `Particle` is an identifier, or something in braces, or something in parentheses that is preceded by a space, or a literal.
 
-The point of a "superexpression" is that you can write statements that look as if they were built into the language, even though they are interpreted by a fixed-function parser that has no idea what they mean. For example, in LES you can write:
+For example, this LES code contains six superexpressions:
 
-    try {
-      file.Write("something");
-    } catch(e::Exception) {
-      MessageBox.Show("EPIC I/O FAIL");
-    } finally {
-      file.Dispose();
+~~~JS
+    function length(s) {
+        if s == null {
+          return 0;
+        } else {
+          var len;
+          for (len = 0; s[len] != '\0'; len++) {};
+          return len;
+        };
     };
+~~~
 
-And the parser handles this without any clue what "try", "catch" and "finally" mean.
+Now that you know what a superexpression _looks_ like, let's talk about what it _means_. Quite simply, superexpressions are translated into ordinary calls:
 
-Superexpressions also allow you to embed statement-like constructs inside expressions, like this:
+~~~
+    function(length(s), {
+        if(s == null, {
+          return 0;
+        }, else, {
+          var(len);
+          for((len = 0; s[len] != '\0'; len++), {});
+          return(len);
+        });
+    };
+~~~
 
-    x = (y * if z > 0 z else 0) + 1;
+This actually overlaps the expression grammar; in case of ambiguity, normal expressions win. For example, `X * Y` could be parsed as a superexpression meaning `X(*Y)`, but this does not happen, because normal expressions take priority.
 
-and the LES parser will understand that "`z > 0`", "`z`", "`else`" and "`0`" are arguments in a call to "`if`".
+Remember that a superexpression is always a part of a list of expressions, so a superexpression is always terminated by `";"`, `","`, EOF, or one of the closers ")", "]" or "}". The last part of a superexpression does not allow "full" expressions, in order to maximize the chances of getting a syntax error if you forget a semicolon after `"}"`.
 
-A syntax highlighting engine for LES should highlight the "tight expression" to indicate how the superexpression is interpreted. This syntax highlighting rule would highlight words like "`if`" and "`try`" when they are used this way (but not "`else`" or "`finally`", which are merely arguments to "`if`" and "`try`"; the parser cannot know that they have any special meaning.)
+This is the key tradeoff of LES. C allows you to write
 
-It's not quite as simple as I implied, though. If the first expression already ends with a method call:
+     while (false) {}
+     if (c) {} else {}
+     return 0;
 
-    a = b.c(foo) {x = y} z;
+with no semicolon after any of the closing braces, but LES requires an explicit signal that each statement is terminating. The above code will only give a parse error when it reaches '0', since literals are not allowed after the first braced block. The correct LES code is
 
-I think it would be better to interpret that as
+     while (false) {};
+     if (c) {} else {};
+     return 0;
 
-    a = b.c(foo, {x = y}, z);
+Since LES is a language with no keywords, it's important to understand how the parser can distinguish superexpressions from subexpressions. Often it's obvious: `return 0` is not a valid subexpression, so it must be a superexpression. 
 
-rather than:
+But there is an important ambiguity. How can LES distinguish a _normal_ expression like
 
-    a = b.c(foo)({x = y}, z);
+    WriteLine("Hello, world!");
 
-A motivation for this exception is explained later.
+from a superexpression like
 
-Only one superexpression can exist per subexpression. For example, an expression with two sets of parenthesis, ... (...) ... (...) ...  can contain at most three superexpressions: one at the outer level and one in each set of parenthesis.
+    WriteLine ("Hello, world!"); //?
 
-You cannot "nest superexpressions" without parenthesis. for example, an expression of the form `if x if y a else b else c` can be parsed as `if(x, if, y, a, else, b, else, c)`, but it won't mean anything because the second "`if`" is merely one of 8 arguments to the first "`if`"; there is nothing to indicate that it is special.
+The answer is very simple: if `'('` is preceded by a space or tab (`' '|'\t'`), it is _not allowed_ to represent a function call. For example, both of these statements are syntax errors (the parser will tell you what you did wrong):
 
-## Tuples ##
+    // Syntax error. If a function call was intended, remove the space(s) before '('.
+    Console.WriteLine ("Hello, world!");
+    // Tuples require ';' as a separator. If a function call was intended, remove 
+    // the space(s) before '('.
+    Foo (X, Y);
 
-If you write a list of expressions inside parenthesis as in `(a, b)`, it's called a tuple, and the LES parser represents it as a call to `#tuple`: `#tuple(a, b)`.
+This is based on the observation that in C/C++/C#/Java, most programmers write code like
 
-If you write `(a)`, it's not a tuple, it's equivalent to `a` by itself. However, `(a,)` is parsed as `#tuple(a)` and `()` is parsed as `#tuple()`. `(a, b,)` is still parsed as `#tuple(a, b)`.
+    Console.WriteLine(...);
+    var re = new Regex(...);
+    F(x);
 
-Historical footnote: originally I represented parenthesis explicitly. So `(x)+(y)` was a significantly different Loyc tree from `x + y`. Specifically, parenthesis were treated as a call to a function with a zero-length name (a.k.a. the missing symbol). Now the parenthesis are still recorded in the Loyc tree, but as a special `#trivia_inParens` attribute which is not required to be preserved between serializations to text.
+with no space between the identifier and the method being called, but many (albeit fewer) programmers write
 
-## LES's dirty little secret: space sensitivity ##
-
-Did you notice how LES is space-sensitive?
-
-In LES you normally separate expressions with a space. Operators--that is, sequences of punctuation--are assumed to be binary if possible and unary if not. So `x + y` and `- z` are understood to be single expressions with binary and unary operators, respectively. When you put two of these expressions side-by-side, such as `- z x + y`, it is seen as two separate expressions. If you write `x + y - z`, on the other hand, this is understood as a single expression because `-` is assumed to be a binary operator in the second case. `x + y (- z)` is parsed as two expressions again. The whitespace between operators and arguments doesn't matter much; `x+y (-z)` is also acceptable and means the same thing. But the space between the expressions is important; `x+y (-z)` is two separate expressions, while `x+y(-z)` is a single expression meaning `x + (y(-z))`; here, y is the target of a method call.
-
-I know it's not ideal. But in my experience, most programmers write:
-
-~~~C#
-    if (...) {...}
+    if (...) {...} else {...}
     for (...) {...}
     lock (...) {...}
     while (...) {...}
     switch (...) {...}
-~~~
 
-with a space between the keyword and the opening paren, while they write:
+with a space between the keyword and the opening paren. So in a language that has no keywords, it seems reasonable, although not ideal, to use a spacing rule to identify whether the first word of an expression is to be treated as a "keyword" or not. Since the compiler will, in most cases, print an error when the spacing rule is not followed, anyone programming in LES will get into the habit of writing the space, or not writing a space, under the correct circumstances.
+
+Note that both of these statements are legal and have virtually the same meaning:
+
+    Foo(x);  // Subexpression
+    Foo (x); // Superexpression
+
+The only difference is that, in the second case, `x` is considered to be inside parentheses (i.e. `Foo (x)` is equivalent to `Foo((x))`, see "Subtleties" below).
+
+### Forgotten semicolons ###
+
+LES was actually redesigned to reduce the space of valid superexpressions, so that in most cases, the parser would give a syntax error if there is a missing semicolon after closing braces. For example, a statement like `minOrMax = if (max) Max() else Min();` used to be legal, and no longer is, which allows mistakes like the following to be detected without analyzing newlines or indentation:
+
+    while (x < 100) { x *= 2; }
+    Foo(x); // Syntax error
+
+    do x++ while (Foo(x))
+    x++; // Syntax error
+
+    if (c) { c.F(); }
+    var x = 0; // Syntax error
+
+    if (c) { c.F(); }
+    if x > 0 { return 0 }; // Syntax error
+
+Even so, sometimes when two superexpressions are placed side-by-side, the parser doesn't see a problem:
+
+    while (x < 100) { x *= 2; }
+    return x; // No parse error
+
+There are two main ways to mitigate this lack-of-an-error:
+
+**1. Front-end processing**: when you write LES code you have some kind of _reason_ to do so - usually you're going to feed the code into a compiler or other tool (e.g. [LeMP](https://github.com/qwertie/Loyc/wiki/LeMP)) after you've written it. Also, superexpressions are designed for a very specific purpose: to simulate constructs like `while` loops and `function` definitions.
+
+That means that whatever software receives the Loyc tree produced by the LES parser knows it is expecting to see a `while` loop with two arguments, an `if` statement with 2 or 4 arguments (`if(expr, {...})` or `if(expr, {...}, else, {...})`), and so forth.
+
+The symptom of a missing semicolon is a call that receives too many arguments. Therefore, the software that receives a superexpression with too many arguments can assume, if the earlier arguments look reasonable, that a missing comma or semicolon is to blame, and report something like "expected end of statement" at the first unexpected argument:
 
 ~~~C#
-    Console.WriteLine(...);
-    var re = new Regex(...);
-    F(x);
+        while (c) { 
+          c = F(); 
+        }
+        return 0; 
+    //  ^^^^^^ while loop: expected end-of-statement (did you forget a ';'?)
 ~~~
 
-with no space between the identifier and the method being called. So in a language that has no real keywords, it seems reasonable, although not ideal, to use a spacing rule to identify whether the first word of an expression is to be treated as a "keyword" or not.
+**2. Syntax highlighting**: coloring can visually distinguish superexpressions from normal expressions and function calls (supported in Visual Studio):
 
-So the spacing rule exists to identify "keyword statements" in a language that has no keywords. LES can parse anything that looks like a keyword statement:
+![](LesMissingSemicolons.png)
 
-~~~C#
-    if ... {...};
-    for ... {...};
-    lock ... {...};
-    while ... {...};
-    switch ... {...};
-    unless ... {...};
-    match ... {...};
-~~~
+In this example there are three missing semicolons, but only one of them is a syntax error (you'll get an error after the `strlen` function). The other two—after the `for` loop and after the `while` loop—are not errors, but they cause the `return` "keyword" to be shown in a different color (in this case, black rather than blue).
 
-But notice that a semicolon is needed at the end of each statement to separate it from the following statement. No parenthesis are required around the "subject" (e.g., the "c" in "if c"), but if parenthesis are present, the space character will ensure that the statement is still understood correctly. Statements like the above are automatically translated into an ordinary call,
+Precedence rules
+----------------
 
-~~~
-    if(..., {...});
-    for(..., {...});
-    lock(..., {...});
-    while(..., {...});
-    switch(..., {...});
-    unless(..., {...});
-    match(..., {...});
-~~~
-
-There is another way that LES is whitespace-sensitive. Since LES contains an infinite number of operators, two adjacent operators must have spaces between them. For example, you cannot write `x * -1`  as `x*-1`  because `*-` will be seen as a single operator named `#*-`. 
-
-Syntax highlighting can be used to indicate the difference:
-
-![](LesSyntaxHighlighting.png)
-
-In a superexpression like `foo (bar)`, `foo` is highlighted in blue; in a normal call like `foo(bar)`, `foo` is highlighted in brown. In this picture you can also see a few words highlighted in dark blue (`partial` `class`, `bool`, `false`, etc.); these words have no special meaning to LES but they are highlighted because they have special meaning in at least one popular programming language.
-
-### The "forgotten semicolon" problem ###
-
-I expect that one of the most common mistakes people will make in LES is to forget a semicolon. LES expects semicolons where other languages do not (e.g. `if c { ... };`), and forgetting a semicolon could potentially lead to an unintended superexpression. Consider this code:
-
-    if c {
-      foo();
-    }
-    do {
-      bar();
-    }
-    while(c);
-
-Notice that this has exactly the same form as
-
-    if c {
-      foo();
-    }
-    else {
-      bar();
-    }
-    whistle(c);
-
-And therefore the parser will produce the same structure, even though the programmer probably intended the boundaries between the statements to be _in different places_ in these two blocks of code.
-
-I think it's pretty dangerous that you could forget a semicolon and accidentally change the meaning of the program. If the parser ignores newlines, you could potentially forget a semicolon in some [LEL](Loyc Expression Language) code and the program would still compile without any warnings or errors, causing the program to do something unexpected when it runs. For example, if you write
-
-    a = Foo(b)
-    c = d;
-
-When the parser ignores newlines, the interpretation is `a = Foo(b, c = d)` according to the "superexpression" rules explained above. Oops!
-
-Note that this danger would be _caused_ by the parser's ignorance of whitespace, combined with the fact that you can combine two expressions _simply by putting them next to each other_.
-
-To deal with the problem, I've decided to make the parser even more space-aware. Specifically, the parser will produce a warning if you're missing a semicolon and don't indicate that you want to continue the statement onto a new line. Specifically, after a newline, the next line must either
-
-1. be indented compared to the first expression, or
-2. start with a colon, which will be discarded
-
-The parser produces a warning if these conditions are not met. So the following statement, for example, will produce a warning:
-
-    if c
-      a() // Warning: possibly missing semicolon. 
-    else  // You should indent or use ":else" if you want 'else' to be a child of 'if'
-      b();
-
-If the parser is currently in WSA mode (i.e. inside at least one pair of braces or brackets), it will print a warning but parse this as a single statement. If the parser is in "Python" mode (outside all braces and brackets), it will print a warning and proceed with the assumption that this is two separate statements.
-
-In the following example, a warning has been avoided with indentation:
-
-    while x > 0
-        foo();
-
-The following statement does not produce a warning, because all the newlines appear inside curly braces:
-
-    if c {
-      a();
-    } else {
-      b();
-    }
-
-## Precedence rules ##
+TODO: update this section
 
 The operator precedence rules are documented at [LesPrecedence](http://loyc.net/doc/code/classLoyc_1_1Syntax_1_1Les_1_1LesPrecedence.html).[cs](https://github.com/qwertie/Loyc/blob/master/Core/Loyc.Syntax/LES/LesPrecedence.cs).
 
@@ -410,204 +346,8 @@ In short, the name of the operator determines its precedence, starting from the 
 
 See the [full documentation](http://loyc.net/doc/code/classLoyc_1_1Syntax_1_1Les_1_1LesPrecedence.html) for the rules about binary `=> ~ <>`, `` `backtick` ``, and prefix `/ \ < > ? =`.
 
-## Attributes ##
-
-Attributes are expressed in LES with square brackets:
-
-    [Flags] enum Emotion {
-      Happy = 1; Sad = 2; Angry = 4; Horndog = 65536;
-    };
-
-Remember, any node in a [Loyc tree](Loyc trees) can have attributes attached to it. To attach an attribute to a subexpression, you may need to use parenthesis:
-
-    speed = ([metres] 150.0) / ([seconds] 60.0);
-
-An attribute is any Loyc tree. So you can put arbitrary code in one:
-
-    [while(true) {
-       Console.WriteLine("I am an attribute!");
-    }] Console.WriteLine("Shut up, attributes can't print!");
-
-But a compiler will typically complain that the strange code in your attribute was not understood.
-
-You can attach multiple attributes to a single node. The following two lines are equivalent.
-
-    [first_attr][second_attr] code;
-    [first_attr, second_attr] code;
-
-## ISM: Indent-sensitive mode (Python mode) ##
-
-While many people prefer C-style syntax, I am fond of the simplicity of Python. Perhaps my favorite thing about Python is that you don't have to worry about whether to write
-
-    if (c) {
-      stuff();
-    }
-
-or
-
-    if (c)
-    {
-      stuff();
-    }
-
-or just
-
-    if (c)
-      stuff();
-
-Frankly, this dilemma has always bothered me. That's why I have implemented Python style:
-
-    if c:
-      stuff();
-
-There is no need to "turn on" this style; it will be on by default, and you can turn it off temporarily using parenthesis or braces. The above block is perfectly equivalent to
-
-    if c {
-      stuff();
-    };
-
-It works like this: when LES starts parsing, it'll be in "indent-sensitive mode", a.k.a. ISM, a.k.a. "Python mode". Inside (parenthesis), {braces}, or [square brackets], LES switches to WSA or "whitespace agnostic" mode. Neither mode ignores whitespace completely, but WSA does not allow blocks to be started with a colon and it requires statements to be separated by semicolons.
-
-ISM is very conservative: it is designed to accept almost all the same code as WSA mode without changing its meaning. Although code such as
-
-    a()
-    b()
-
-is recognized as two separate statements, you still should add a semicolon after `a()`, or else a warning will be printed. Also, ISM does not accept "one-liners" like
-
-    if c: Foo();
-
-because if a colon does not appear at the end of a line, it is parsed as a binary operator, ``if c `:` Foo();``. One-liners require braces instead:
-
-    if c { Foo() };
-
-If you prefer C-style code, mostly you can ignore ISM, since you can still use braces, and your statements must end with semicolons anyway.
-
-Comments and blank lines do not affect the interpretation of ISM code, except that the measurement of the indentation of a line stops where a comment starts. For example, in the following code, the second and fourth lines are ignored, and the other lines are considered to be indented the same amount:
-
-        Foo();
-    // Comment ignored
-        /* Another comment */     Food();
-            /* also ignored */
-        /**/           x = /*
-            (newline in comment is ignored, too) */ Foosball();
-
-### Colon for continuation ###
-
-Notice that when you use ":" to start a block, the end of the entire statement is not explicitly marked. The statement is assumed over as soon as the parser encounters a line that is not indented. Which raises the question: how is it possible to use "colon notation" to write a statement like this?
-
-    if c {
-      Proceed();
-    } else {
-      return;
-    }
-
-This won't work properly:
-
-    if c:
-      Proceed()
-    else:
-      return
-
-Since "else" is not a keyword, there's no way for the parser to know that "else" is supposed to be part of the "if" statement. So this _must_ be interpreted as two _separate_ statements. To solve this problem, a colon can be used at the beginning of a line to indicate that the same statement continues:
-
-    if c:
-      Proceed()
-    :else:
-      return
-
-A colon after an unindent merges the statement that follows into the previous statement (equivalent to `if(c, { Proceed() }, else, { return });`)
-
-### Semicolons should not be left out ###
-
-Remember how I explained that the parser produces a warning if you forget a semicolon? Well, the same logic _could_ be used to insert a semicolon automatically, without producing a warning. So
-
-    x = y++
-    Foo(y)
-
-_could_ be parsed as two separate statements, with no warning. However, I want ISM to be considered an optional feature of the LES parser, so people can implement LES parsers themselves without worrying about ISM initially. Also, WSA mode requires semicolons. For these reasons my parser emits a warning to encourage all statements to be terminated with semicolons.
-
-However, semicolons are considered _separators_, not _terminators_. This means that the last statement in a block and the last statement in a file do not need semicolons:
-
-    if c { Foo() }; // OK
-    if c:
-        Foo() // OK
-    Foo() // OK 
-
-### Partial dedents: ewww ###
-
-If you indent by X spaces, you should later unindent by X spaces. This is not cool, man:
-
-    if x > 0:
-        positive = true
-      x = -x
-
-What's that supposed to be? In indent-sensitive mode (ISM), LES will produce an error.
-
-## Dot-indents ##
-
-A common criticism against Python is that it's easy to lose the code's structure if you pass it through sucky software that discards spaces at the beginning of lines, or edit in a sucky editor that starts using tabs in a file indented with spaces, or vice versa. Even though it's the 21st century, and even though software is written by programmers (who indent text more often than anyone else), programmers still exist that write lousy software that doesn't handle spaces/tabs properly. So of course, code like this:
-
-    def foo(x):
-      if x > 0:
-        success()
-      logify(x)
-      def subfunction(y):
-        ...
-
-ends up looking like this when you post it on many forums or blogs:
-
-    def foo(x):
-    if x > 0:
-    success()
-    logify(x)
-    def subfunction(y):
-    ...
-
-I don't think we can expect those ignorant programmers to stop mutilating our code, but I have a long-term solution in mind for this problem: dots and spaces. I envision a code editor that supports not just spaces and tabs for indentation, but also _dots with spaces_.
-
-If a line of LES code begins with a period followed by spaces or a tab, the LES lexer recognizes that as equivalent to a tab. Multiple spaces after the dot are treated the same as a single space, but a second tab is treated as a normal tab and the end of dot-indent mode. So the above code can now be written as follows:
-
-    def foo(x):
-    . if x > 0:
-    . . success()
-    . logify(x)
-    . def subfunction(y):
-    . . ...
-
-All of the crappy software that eliminates spaces will almost certainly leave this code unchanged.
-
-By itself, this feature doesn't help you very much. But if LES (and EC#, which supports the same feature) became popular, editors should start to support dot-space as an alternative to tabs and spaces. So when you press "tab" at the beginning of a line, the editor will use a dot and a space instead. And/or, an editor could support a shortcut key that toggles between spaces, tabs, and dot-spaces. And/or, there could be a shortcut key that copies normal code to the clipboard using dot-space notation.
-
-For this feature to work,
-
-* the line _must_ begin with a dot. If the line begins with a space or a tab, all dots on the line will be treated literally (as the dot operator).
-* if a dot is _not_ followed by a space or a tab, it is also treated literally.
-* after the first non-space character on a line, all dots are treated as dots even if they are followed by spaces.
-
-For example, the interpretation of the following lines:
-
-~~~~~~
-. . // twice indented
-. . .three .real .dots.
-  . // that's a single dot
-. . four_real_dots: . . . .
-~~~~~~
-
-is
-
-~~~~~~
-    // twice indented
-    .three .real .dots
-  . // that's a single dot
-    four_real_dots: . . . .
-~~~~~~
-
-But LES will produce a warning on the third line because the "style" of indentation has changed:
-
-> Warning: Indentation style changed on this line from `". "` to `"  "`
-
-## Literals ##
+Literals
+--------
 
 LES supports the following kinds of literals:
 
@@ -686,39 +426,50 @@ Then, to write an escape sequence literally, you must escape the initial backsla
 
 Triple-quoted strings do not support unicode escape sequences. Please use the character itself, and note that the recommended encoding for LES files is UTF-8 with or without a "[BOM](http://en.wikipedia.org/wiki/Byte_order_mark)".
 
-## Generics ##
+Subtleties
+----------
 
-LES supports a special `!` operator for expressing things that have "generic" or "template" arguments. The LES expressions
+### Comma vs semicolon ###
 
-    x!()
-    x!a      // or x!(a)
-    x!(a, b)
-    x!(a, b, c)
+There is a slight semantic difference between `,` and `;`; a comma is always treated as a _separator_, while a semicolon is a _separator or terminator_. That is, `{ A; B }` and `{ A; B; }` both count as two statements. In contrast, while `F(A, B)` counts as two arguments, `F(A, B,)` counts as three (the third one is missing, and ```@`` ``` is inserted as a placeholder in the syntax tree). And while ',' is almost always used to separate arguments (parameters) in an argument list, `;` is also allowed, in case the programmer has a stylistic reason to want to use it; `F(A; B;)` counts as two arguments, not three. Semicolons and commas cannot be mixed in the same context; `F(A; B, C)` is an error.
 
-are equivalent to
+### Why semicolons in tuples? ###
 
-    #of(x)
-    #of(x, a)
-    #of(x, a, b)
-    #of(x, a, b, c)
+There are two reasons why elements of a tuple must be separated by semicolons instead of commas:
 
-which represents the generic notation in languages like C++, C# and Java:
+1. The main reason is to make `Foo (X, Y)` into a syntax error, which prevents a programmer from accidentally treating `Foo` as a one-argument function.
+2. Note that `Foo(x,)` is considered to be a function of two arguments, but `Foo(x;)` is considered to be a function of one argument. We need a way to represent tuples of one argument. We could require one-arg tuples to be explicit (`#tuple(x)`), but some languages (e.g. Python) offer the syntax `(x,)` for this purpose. However, according the logic above, `(x,)` should be a tuple of _two_ items in LES, while `(x;)` is more logically understood as a tuple of size one.
 
-    x<>
-    x<a>
-    x<a, b>
-    x<a, b, c>
+If an expression uses parentheses for grouping, this fact is encoded in the tree by attaching a `#trivia_inParens` attribute, unless there is a `'['` token after the opening `(`. Thus, for example, the parser produces the same result for `2 * (x+1)` and `2 * ([#trivia_inParens] x + 1)`. Similarly, the parser produces the same result for `2 * x + 1` and `([] 2 * x) + 1`.
 
-LES cannot support the `<angle bracket>` notation because it is highly ambiguous; trust me, it would be impossible to tell the difference between angle brackets and the greater/less than operators in LES. The "exclamation mark" notation is taken from [D](http://dlang.org).
+The subexpression grammar of LES is [LL(1)](https://en.wikipedia.org/wiki/LL_grammar), if superexpressions are omitted, except that additional error checks are required. LES with superexpressions is "augmented" LL(2). The grammar must be augmented with additional logic because a plain BNF grammar is ambiguous:
+
+- In an LL(k) parser, specialized code is needed to distinguish "plain" parens `(X+Y)` from tuples like `(X+Y;)` without resorting to unlimited lookahead.
+- Error checking code is required to detect illegal mixing of `,` and `;`, as in `F(X + 1; Y + 1, Z + 1)`
+- Since many infix operators can also be prefix operators, superexpressions are ambiguous and require prioritization to disambiguate. For example, `X - Y` could be parsed as the superexpression `X (-Y)`, but this does not happen, because normal expressions take priority.
+
+### What's a space? ###
+
+Consider a superexpression like
+
+    Foo (x);
+    
+The original definition of LES decided whether this was a superexpression or not by comparing the character index of the end of the expression `Foo` with the character index of `(`. The new version of LES uses a slightly simpler rule: checking whether `(` is preceded by a space or tab. This can be accomplished with a lexer rule that uses one token type for `"("` and a different one for `" ("`. The new rule gives a different interpretation in unusual cases like
+
+    Foo/* !!! */(x); // This is now considered a function call, not a superexpression
+
+Currently a newline `'\n'` does _not_ count as a space; it's not clear whether this matters.
 
 ## Using LES in .NET ##
 
 To use LES in .NET, simply call `LesLanguageService.Value` (in Loyc.Syntax.dll) to get an `ILanguageService` object that supports parsing LES text and printing Loyc trees as LES text. Call `Print(node)` to print and `Parse(text)` to parse:
 
+~~~C#
     IListSource<LNode> code = LesLanguageService.Value.Parse("Jump(); Ship();");
     LNode firstStmt = code[0];
     string code2 = LesLanguageService.Value.PrintMultiple(code); // "Jump(); Ship();"
     string first = LesLanguageService.Value.Print(firstStmt);    // "Jump();"
+~~~
 
 You can also call `Tokenize("text")` to use the lexer by itself (it implements `IEnumerator<Token>`, or just call `NextToken()` which returns [`Maybe<Token>`](http://loyc.net/doc/code/structLoyc_1_1Maybe_3_01T_01_4.html)).
 
