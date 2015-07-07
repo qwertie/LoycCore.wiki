@@ -5,7 +5,8 @@ LES is a C-like language with `{braced blocks}` and expressions that end in semi
 Here is an example of LES code:
 
 ~~~C#
-    [#static] fn factorial(x::int)::int {
+    [#static] 
+    fn factorial(x::int)::int {
       var result = 1;
       for (; x > 1; x--) {
         result *= x;
@@ -17,7 +18,8 @@ Here is an example of LES code:
 The above code uses a feature called "superexpressions" to make it more readable. The same code can be written without superexpressions as 
 
 ~~~C#
-    [#static] fn(factorial(x::int)::int, {
+    [#static]
+    fn(factorial(x::int)::int, {
       var(result = 1);
       for((; x > 1; x--), { result *= x });
       return(result);
@@ -27,7 +29,8 @@ The above code uses a feature called "superexpressions" to make it more readable
 Or it can be written in "pure prefix notation", which uses `@identifiers-with-at-signs` instead of infix operators:
 
 ~~~C#
-    [#static] fn(@::(factorial(@::(x,int)),int), @`{}`(
+    [#static]
+    fn(@::(factorial(@::(x,int)),int), @`{}`(
       var(@=(result, 1)),
       for(#tuple(@``, @>(x, 1), @suf--(x)), @`{}`(@*=(result, x)));
       return(result);
@@ -41,7 +44,7 @@ The last form most closely reflects the "real" structure of the code. After read
 It will be transformed into the following Enhanced C# code:
 
 ~~~C#
-    int factorial(int x)
+    static int factorial(int x)
     {
         var result = 1;
         for (; x > 1; x--)
