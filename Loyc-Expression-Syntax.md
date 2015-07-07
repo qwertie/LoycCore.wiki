@@ -1,4 +1,4 @@
-LES is an interchange format for syntax trees, comparable to s-expressions but designed for languages in the Algol family such as C, C++, C#, Java, EcmaScript, and Python. It can be described as "XML for code": just as XML is a tree structure that assigns no particular meaning to tags and attributes, likewise LES represents syntax trees without assigning any particular meaning to them.
+LES is an interchange format for syntax trees, comparable to s-expressions but designed for languages in the Algol family such as C, C++, C#, Java, EcmaScript, Rust and Python. It can be described as "XML for code": just as XML is a tree structure that assigns no particular meaning to tags and attributes, likewise LES represents syntax trees without assigning any particular meaning to them.
 
 LES is a C-like language with `{braced blocks}` and expressions that end in semicolons; its parser is much simpler than C itself. The output of the LES parser is a list of expressions, in the form of tree structures called [Loyc trees](Loyc-trees). In comparison with the syntax trees inside most compilers, Loyc trees are designed to have an almost LISP-like simplicity.
 
@@ -113,17 +113,17 @@ Subexpressions
 
 LES supports the following kinds of subexpressions:
 
-- **Identifiers**. Normal identifiers are similar to other languages, e.g. `foo`, `foo2`, `_x`. LES is a keyword-free language, so words like `if` and `while` that are keywords in most languages are just normal identifiers in LES. Identifiers can contain apostrophes, except as the first character, so `I'mHappy` and `Foo'` are also valid identifiers. The characters `#` and `_` are not considered punctuation in LES; they is treated like letters. Thus `__STDC__` and `#ifndef` are "normal" identifiers in LES. 
-- **Special identifiers**. In LES, an identifier can contain any and all unicode characters. To include special characters in an identifier, use the prefix `@`. After `@` you can write an identifier composed of digits, letters, and operator characters (`'0'..'9'|'a'..'z'|'A'..'Z'|'_'|'#'|'\''|'~'|'!'|'%'|'^'|'&'|'*'|'-'|'+'|'='|'|'|'<'|'>'|'/'|'?'|':'|'.'|'$'`). To include _really_ special characters, add backquotes around the identifier text (in addition to `@`). For example, `@you+me=win!` is a single token representing the identifier `you+me=win!`, while ``@`{}` `` represents the identifier named `{}` which is the built-in "function" that represents a braced block. Similarly `@>` and `@.` represent the identifiers "`>`" and "`.`". The empty identifier ```@`` ``` is also permitted, and the backquoted string can include C-style escape sequences such as ``@`\n` `` (newline character #10). If a "normal" identifier is prefixed by `@`, the parser is allowed to interpret it as a literal; currently, `@false`, `@true` and `@null` are defined as literal values, not identifiers.
+- **Identifiers**. Normal identifiers are similar to other languages, e.g. `foo`, `foo2`, `_x`. LES is a keyword-free language, so words like `if` and `while` that are keywords in most languages are just normal identifiers in LES. Identifiers can contain apostrophes, except as the first character, so `Toys'R'Us` and `Foo'` are also valid identifiers. The characters `#` and `_` are not considered punctuation in LES; they is treated like letters. Thus `__STDC__` and `#ifndef` are "normal" identifiers in LES. 
+- **Special identifiers**. In LES, an identifier can contain any and all Unicode characters. To include special characters in an identifier, use the prefix `@`. After `@` you can write an identifier composed of digits, letters, and operator characters (`'0'..'9'|'a'..'z'|'A'..'Z'|'_'|'#'|'\''|'~'|'!'|'%'|'^'|'&'|'*'|'-'|'+'|'='|'|'|'<'|'>'|'/'|'?'|':'|'.'|'$'`). For example, `@you+me=win!` is a single token representing the identifier `you+me=win!`. To include _really_ special characters, add backquotes around the identifier text (in addition to `@`). Thus ``@`{}` `` represents the identifier named `{}` which is the built-in "function" that represents a braced block. Similarly `@>` and `@.` represent the identifiers "`>`" and "`.`". The empty identifier ```@`` ``` is also permitted, and the backquoted string can include C-style escape sequences such as ``@`\n` `` (newline character #10). If a "normal" identifier is prefixed by `@`, the parser is allowed to interpret it as a literal; currently, `@false`, `@true` and `@null` are defined as literal values, not identifiers.
 - **Literals**: LES supports literals of primitive types (64 bits or less), including booleans, integers, floating point, booleans and strings.
-- **Calls**: as in C, `F(A, B)` is a pseudo-operator for "calls". Calls are a fundamental construct, and they do not necessarily represent calls to functions, e.g. `#var(int, x)` is a call that conventionally represents a declaration of a variable named `x`. An operator expression like `A + B` is always parsed into a call like `@+(A, B)`. LES allows missing arguments, which are represented by the empty identifier ```@`` ```, e.g. `F(X, , Z)` is short for `F(X,)` and ```F(X, @``, Z)``` and `F(,)` is short for ```F(@``, @``)```. The arguments to a call are separated by `,` by convention, but `;` is also permitted as a separator.
+- **Calls**: as in C, syntax like `F(A, B)` represents a "call". Calls are a fundamental construct, and they may or may not represent function calls; for example, `#var(int, x)` is a call that conventionally represents a declaration of a variable named `x`. An operator expression like `A + B` is always parsed into a call like `@+(A, B)`. LES allows missing arguments, which are represented by the empty identifier ```@`` ```, e.g. `F(X, , Z)` is short for ```F(X, @``, Z)``` and `F(,)` is short for ```F(@``, @``)```. The arguments to a call are separated by `,` by convention, but `;` is also permitted as a separator.
 - **Infix operators**: LES supports an infinite number of infix operators. The precedence table closely resembles C and Javascript, so for example `a.b = c + d.e * 5 == f && g` is parsed as `(a.b) = (((c + ((d.e) * 5)) == f) && g)`. Operators consist of a sequence of any of the punctuation characters `'~'|'!'|'%'|'^'|'&'|'*'|'-'|'+'|'='|'|'|'<'|'>'|'/'|'?'|':'|'.'|'$'`. There is a set of "built in" operators (which have an entry in the precedence table) and the precedence of additional operators is derived from that table using a short list of rules (e.g. `&|^` is defined as having the same precedence as `^`.) Finally, infix operators can be derived from non-punctuation characters by writing a backquoted string, e.g. ``x `Foo` y`` is equivalent to `Foo(x, y)`. The infix operators `>>`, `<<`, `&`, `|` and `^` are not allowed to be mixed with certain other operators, because their precedence is a potential source of bugs. For example, `x & 7 == 0` is considered a syntax error, although the parser will still produce a tree from it (`@&(x, @==(7, 0))`). Backquoted operators have a similar restriction (for full details, see "Precedence").
 - **Prefix operators**: Most infix operators can also be used as prefix operators; the precedence of a prefix operator is not related to the infix operator of the same name (e.g. `x * -y - -z` is parsed as `(x * (-y)) - (-z)`).
 - **Suffix operators**: LES supports the C prefix/suffix operators `++` and `--` and any other operators surrounded by `+` or `-`, e.g. `+++` and `-<>-` can act as prefix or suffix operators.
 - **Parenthesized expressions and tuples**. You can, of course, use parentheses `(...)` for grouping, to override the natural precedence of operators. Tuples are supported too, but each item in a tuple must be separated by semicolons rather than commas as in most languages (there are two reasons for this, explained below when we discuss "superexpressions"). Tuples represent calls to the identifier `#tuple`. Empty parentheses `()` are a synonym for `#tuple()`, `(foo;)` parses as `#tuple(foo)` and both `(A; B)` and `(A; B;)` produce the same syntax tree as `#tuple(A, B)`.
 - **Bracket lookup**: Typically used for array indexing or map lookup. A bracket expression `L[A, B]` is parsed into a call to ``@`[]` ``, specifically ``@`[]`(L, A, B)``.
-- **Generics**: The most popular notation for generics, `Foo<T>`, is highly ambiguous, so LES uses generic notation invented for [D](http://dlang.org), which involves exclamation marks: `List!T` or `List!(T)` are both parsed into `#of(T)`. When parentheses are used, the binary `!` operator works differently than most other operators. It is actually an N-ary operator: it puts the left-hand side in a list of length 1, then parses the contents of `(...)` as if it were an argument list, appending the arguments to the list. For example, `Foo!(a,b,c)` is parsed into `#of(Foo, a, b, c)`. Please note that `Foo!X.Y` is parsed like `(Foo!X).Y`.
-- **Braced blocks**: A list of statements in braces is parsed into a call to ``@`{}` ``. The grammar inside a braced block `{...}` is identical to that of a grouping or tuple expression `(...)`: a list of expressions separated, or terminated, by semicolons. It makes no difference whether the final expression is followed by a semicolon (`{X}` and `{X;}` both mean ``@`{}`(X)``). Empty statements are permitted; they are parsed into ```@`` ```(e.g. `{;;}` is equivalent to `{ @``; @``; }`.
+- **Generics**: The most popular notation for generics, `Foo<T>`, is highly ambiguous, so LES uses generic notation invented for [D](http://dlang.org), which involves exclamation marks: `List!T` or `List!(T)` are both parsed into `#of(List, T)`. When parentheses are used, the binary `!` operator works differently than most other operators. It is actually an N-ary operator: it puts the left-hand side in a list of length 1, then parses the contents of `(...)` as if it were an argument list, appending the arguments to the list. For example, `Foo!(a,b,c)` is parsed into `#of(Foo, a, b, c)`. Please note that `Foo!X.Y` is parsed like `(Foo!X).Y`.
+- **Braced blocks**: A list of statements in braces is parsed into a call to ``@`{}` ``. The grammar inside a braced block `{...}` is identical to that of a grouping or tuple expression `(...)`: a list of expressions separated, or terminated, by semicolons. It makes no difference whether the final expression is followed by a semicolon (`{X}` and `{X;}` both mean ``@`{}`(X)``). Empty statements are permitted; they are parsed into ```@`` ```(e.g. `{;;}` is equivalent to ```{ @``; @``; }```.
 
 Here is a typical LES subexpression, showing that braced blocks can be embedded:
 
@@ -150,22 +150,28 @@ Top-level expressions
 
 An LES file consists of a list of statements (i.e. top-level expressions) that are separated or terminated by semicolons (`;`), as if the file were enclosed in curly braces. It would be possible to allow either `;` or `,` as a separator, but requiring semicolons allows the parser to catch certain mistakes earlier, without relying on indentation or newlines to choose error messages. For example, without this rule, the error on line 1 would not be detected until the end:
 
-    foo(2 * (x = y + z), // line 1
-    if happy { 
-      Smile(); 
-    } else { 
-      Frown();
-    };
+~~~C#
+foo(2 * (x = y + z), // line 1
+if happy { 
+  Smile(); 
+} else { 
+  Frown();
+};
+~~~
 
 Every list of expressions in LES is a list of "top-level" expressions (whether it's an argument list, a tuple, a braced block or the file as a whole). A top-level expression is special: it can have attributes attached to it, and can use the "superexpression" notation.
 
 ### Attributes ###
 
-    avgSpeed = ([miles] 0.25) / ([seconds] 2.68);
+~~~C#
+avgSpeed = ([miles] 0.25) / ([seconds] 2.68);
+~~~
 
 Every node in a Loyc tree conceptually has an _attribute list_, which is a "side channel" for storing additional information. Every top-level expression can begin with a single list of attributes enclosed in `[square brackets]`; the contents of the square brackets are parsed the same way as an argument list. For example, in
 
-    [Foo(), X + 1] ++X;
+~~~C#
+[Foo(), X + 1] ++X;
+~~~
 
 Two attributes, `Foo()` and `X + 1`, are attached to the prefix expression `++X`.
 
@@ -201,7 +207,7 @@ For example, this LES code contains six superexpressions:
 
 Now that you know what a superexpression _looks_ like, let's talk about what it _means_. Quite simply, superexpressions are translated into ordinary calls:
 
-~~~
+~~~JS
     function(length(s), {
         if(s == null, {
           return 0;
@@ -217,15 +223,19 @@ Remember that a superexpression is always a part of a list of expressions, so a 
 
 This is the key tradeoff of LES. C allows you to write
 
+~~~JS
      while (false) {}
      if (c) {} else {}
      x++;
+~~~
 
 with no semicolon after any of the closing braces, but LES requires an explicit signal that each statement is terminating. The above code will only give a parse error when it reaches `++`, since operators are not allowed after the first braced block. The correct LES code is
 
+~~~JS
      while (false) {};
      if (c) {} else {};
      x++;
+~~~
 
 Since LES is a language with no keywords, it's important to understand how the parser can distinguish superexpressions from subexpressions. Often it's obvious: `return 0` is not a valid subexpression, so it must be a superexpression. 
 
@@ -239,25 +249,31 @@ from a superexpression like
 
 The answer is very simple: if `'('` is preceded by a space or tab (`' '|'\t'`), it is _not allowed_ to represent a function call. For example, both of these statements are syntax errors (the parser will tell you what you did wrong):
 
+~~~JS
     // Syntax error. If a function call was intended, remove the space(s) before '('.
     Console.WriteLine ("Hello, world!");
     // Tuples require ';' as a separator. If a function call was intended, remove 
     // the space(s) before '('.
     Foo (X, Y);
+~~~
 
 This is based on the observation that in C/C++/C#/Java, most programmers write code like
 
+~~~JS
     Console.WriteLine(...);
     var re = new Regex(...);
     F(x);
+~~~
 
 with no space between the identifier and the method being called, but many (albeit fewer) programmers write
 
+~~~JS
     if (...) {...} else {...}
     for (...) {...}
     lock (...) {...}
     while (...) {...}
     switch (...) {...}
+~~~
 
 with a space between the keyword and the opening paren. So in a language that has no keywords, it seems reasonable, although not ideal, to use a spacing rule to identify whether the first word of an expression is to be treated as a "keyword" or not. Since the compiler will, in most cases, print an error when the spacing rule is not followed, anyone programming in LES will get into the habit of writing the space, or not writing a space, under the correct circumstances.
 
@@ -272,6 +288,7 @@ The only difference is that, in the second case, `x` is considered to be inside 
 
 LES was actually redesigned to reduce the space of valid superexpressions, so that in most cases, the parser would give a syntax error if there is a missing semicolon after closing braces. For example, a statement like `minOrMax = if (max) Max() else Min();` used to be legal, and no longer is, which allows mistakes like the following to be detected without analyzing newlines or indentation:
 
+~~~JS
     while (x < 100) { x *= 2; }
     Foo(x); // Syntax error
 
@@ -283,11 +300,14 @@ LES was actually redesigned to reduce the space of valid superexpressions, so th
 
     if (c) { c.F(); }
     if x > 0 { return 0 }; // Syntax error
+~~~
 
 Even so, sometimes when two superexpressions are placed side-by-side, the parser doesn't see a problem:
 
+~~~JS
     while (x < 100) { x *= 2; }
     return x; // No parse error
+~~~
 
 There are two main ways to mitigate this lack-of-an-error:
 
@@ -297,7 +317,7 @@ That means that whatever software receives the Loyc tree produced by the LES par
 
 The symptom of a missing semicolon is a call that receives too many arguments. Therefore, the software that receives a superexpression with too many arguments can assume, if the earlier arguments look reasonable, that a missing comma or semicolon is to blame, and report something like "expected end of statement" at the first unexpected argument:
 
-~~~C#
+~~~JS
         while (c) { 
           c = F(); 
         }
