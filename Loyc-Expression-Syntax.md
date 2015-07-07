@@ -209,7 +209,7 @@ Now that you know what a superexpression _looks_ like, let's talk about what it 
 ~~~JS
 function(length(s), {
    if(s == null, {
-      return 0;
+      return(0);
    }, else, {
       var(len);
       for((len = 0; s[len] != '\0'; len++), {});
