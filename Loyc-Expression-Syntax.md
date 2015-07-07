@@ -194,29 +194,30 @@ In other words, it starts with an identifier, followed an expression, followed b
 For example, this LES code contains six superexpressions:
 
 ~~~JS
-    function length(s) {
-        if s == null {
-          return 0;
-        } else {
-          var len;
-          for (len = 0; s[len] != '\0'; len++) {};
-          return len;
-        };
+function length(s) {
+    if s == null {
+      return 0;
+    } else {
+      var len;
+      for (len = 0; s[len] != '\0'; len++) {};
+      return len;
     };
+};
 ~~~
 
 Now that you know what a superexpression _looks_ like, let's talk about what it _means_. Quite simply, superexpressions are translated into ordinary calls:
 
 ~~~JS
-    function(length(s), {
-        if(s == null, {
-          return 0;
-        }, else, {
-          var(len);
-          for((len = 0; s[len] != '\0'; len++), {});
-          return(len);
-        });
-    };
+function(length(s), {
+   if(s == null, {
+      return 0;
+   }, else, {
+      var(len);
+      for((len = 0; s[len] != '\0'; len++), {});
+         return(len);
+      });
+   };
+};
 ~~~
 
 Remember that a superexpression is always a part of a list of expressions, so a superexpression is always terminated by `";"`, `","`, EOF, or one of the closers ")", "]" or "}". The last part of a superexpression does not allow "full" expressions, in order to maximize the chances of getting a syntax error if you forget a semicolon after `"}"`.
@@ -224,17 +225,17 @@ Remember that a superexpression is always a part of a list of expressions, so a 
 This is the key tradeoff of LES. C allows you to write
 
 ~~~JS
-     while (false) {}
-     if (c) {} else {}
-     x++;
+while (false) {}
+if (c) {} else {}
+x++;
 ~~~
 
 with no semicolon after any of the closing braces, but LES requires an explicit signal that each statement is terminating. The above code will only give a parse error when it reaches `++`, since operators are not allowed after the first braced block. The correct LES code is
 
 ~~~JS
-     while (false) {};
-     if (c) {} else {};
-     x++;
+while (false) {};
+if (c) {} else {};
+x++;
 ~~~
 
 Since LES is a language with no keywords, it's important to understand how the parser can distinguish superexpressions from subexpressions. Often it's obvious: `return 0` is not a valid subexpression, so it must be a superexpression. 
@@ -250,29 +251,29 @@ from a superexpression like
 The answer is very simple: if `'('` is preceded by a space or tab (`' '|'\t'`), it is _not allowed_ to represent a function call. For example, both of these statements are syntax errors (the parser will tell you what you did wrong):
 
 ~~~JS
-    // Syntax error. If a function call was intended, remove the space(s) before '('.
-    Console.WriteLine ("Hello, world!");
-    // Tuples require ';' as a separator. If a function call was intended, remove 
-    // the space(s) before '('.
-    Foo (X, Y);
+// Syntax error. If a function call was intended, remove the space(s) before '('.
+Console.WriteLine ("Hello, world!");
+// Tuples require ';' as a separator. If a function call was intended, remove 
+// the space(s) before '('.
+Foo (X, Y);
 ~~~
 
 This is based on the observation that in C/C++/C#/Java, most programmers write code like
 
 ~~~JS
-    Console.WriteLine(...);
-    var re = new Regex(...);
-    F(x);
+Console.WriteLine(...);
+var re = new Regex(...);
+F(x);
 ~~~
 
 with no space between the identifier and the method being called, but many (albeit fewer) programmers write
 
 ~~~JS
-    if (...) {...} else {...}
-    for (...) {...}
-    lock (...) {...}
-    while (...) {...}
-    switch (...) {...}
+if (...) {...} else {...}
+for (...) {...}
+lock (...) {...}
+while (...) {...}
+switch (...) {...}
 ~~~
 
 with a space between the keyword and the opening paren. So in a language that has no keywords, it seems reasonable, although not ideal, to use a spacing rule to identify whether the first word of an expression is to be treated as a "keyword" or not. Since the compiler will, in most cases, print an error when the spacing rule is not followed, anyone programming in LES will get into the habit of writing the space, or not writing a space, under the correct circumstances.
@@ -289,24 +290,24 @@ The only difference is that, in the second case, `x` is considered to be inside 
 LES was actually redesigned to reduce the space of valid superexpressions, so that in most cases, the parser would give a syntax error if there is a missing semicolon after closing braces. For example, a statement like `minOrMax = if (max) Max() else Min();` used to be legal, and no longer is, which allows mistakes like the following to be detected without analyzing newlines or indentation:
 
 ~~~JS
-    while (x < 100) { x *= 2; }
-    Foo(x); // Syntax error
+while (x < 100) { x *= 2; }
+Foo(x); // Syntax error
 
-    do x++ while (Foo(x))
-    x++; // Syntax error
+do x++ while (Foo(x))
+x++; // Syntax error
 
-    if (c) { c.F(); }
-    var x = 0; // Syntax error
+if (c) { c.F(); }
+var x = 0; // Syntax error
 
-    if (c) { c.F(); }
-    if x > 0 { return 0 }; // Syntax error
+if (c) { c.F(); }
+if x > 0 { return 0 }; // Syntax error
 ~~~
 
 Even so, sometimes when two superexpressions are placed side-by-side, the parser doesn't see a problem:
 
 ~~~JS
-    while (x < 100) { x *= 2; }
-    return x; // No parse error
+while (x < 100) { x *= 2; }
+return x; // No parse error
 ~~~
 
 There are two main ways to mitigate this lack-of-an-error:
@@ -318,11 +319,11 @@ That means that whatever software receives the Loyc tree produced by the LES par
 The symptom of a missing semicolon is a call that receives too many arguments. Therefore, the software that receives a superexpression with too many arguments can assume, if the earlier arguments look reasonable, that a missing comma or semicolon is to blame, and report something like "expected end of statement" at the first unexpected argument:
 
 ~~~JS
-        while (c) { 
-          c = F(); 
-        }
-        return 0; 
-    //  ^^^^^^ while loop: expected end-of-statement (did you forget a ';'?)
+    while (c) { 
+      c = F(); 
+    }
+    return 0; 
+//  ^^^^^^ while loop: expected end-of-statement (did you forget a ';'?)
 ~~~
 
 **2. Syntax highlighting**: coloring can visually distinguish superexpressions from normal expressions and function calls (supported in Visual Studio):
@@ -488,10 +489,10 @@ Currently a newline `'\n'` does _not_ count as a space; it's not clear whether t
 To use LES in .NET, simply call `LesLanguageService.Value` (in Loyc.Syntax.dll) to get an `ILanguageService` object that supports parsing LES text and printing Loyc trees as LES text. Call `Print(node)` to print and `Parse(text)` to parse:
 
 ~~~C#
-    IListSource<LNode> code = LesLanguageService.Value.Parse("Jump(); Ship();");
-    LNode firstStmt = code[0];
-    string code2 = LesLanguageService.Value.PrintMultiple(code); // "Jump(); Ship();"
-    string first = LesLanguageService.Value.Print(firstStmt);    // "Jump();"
+IListSource<LNode> code = LesLanguageService.Value.Parse("Jump(); Ship();");
+LNode firstStmt = code[0];
+string code2 = LesLanguageService.Value.PrintMultiple(code); // "Jump(); Ship();"
+string first = LesLanguageService.Value.Print(firstStmt);    // "Jump();"
 ~~~
 
 You can also call `Tokenize("text")` to use the lexer by itself (it implements `IEnumerator<Token>`, or just call `NextToken()` which returns [`Maybe<Token>`](http://loyc.net/doc/code/structLoyc_1_1Maybe_3_01T_01_4.html)).
