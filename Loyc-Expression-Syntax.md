@@ -139,7 +139,7 @@ but you'd need a separate expression parser, too.
 * **Familiarity**: LES should resemble popular languages, especially C/C++/Java.
 * **Utility**: although LES can represent syntax trees from any language, its syntax should be powerful enough to be the basis for a general-purpose language.
 * **Light on parenthesis**: Less Shift-9ing and Shift-0ing for Less [RSI](https://en.wikipedia.org/wiki/Repetitive_strain_injury).
-* **Simplicity**: the parser should be as simple as possible while meeting the above goals.
+* **Simplicity**: The parser should be as simple as possible while meeting the above goals. Despite its flexibility, the parser recognizes only a fixed syntax, and does not build or use symbol tables.
 
 ![](LESv2inVisualStudio.png)
 
