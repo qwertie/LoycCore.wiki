@@ -69,7 +69,7 @@ For a full grammar of LES, see the [grammar file](https://github.com/qwertie/Loy
 
 ### LES for configuration files ###
 
-As a superset of JSON, LES is useful for configuration files. LES is more compact and flexible than JSON and XML:
+As a superset of JSON, LES is useful for configuration files. LES is more compact and flexible than JSON and XML. Compare these representations of the same data:
 
 ~~~XML
 <?xml version="1.0"?>
