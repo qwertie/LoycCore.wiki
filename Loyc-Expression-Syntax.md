@@ -141,7 +141,8 @@ but you'd need a separate expression parser, too. In fact, if migrating away fro
 * **Light on parenthesis**: Less Shift-9ing and Shift-0ing for Less [RSI](https://en.wikipedia.org/wiki/Repetitive_strain_injury).
 * **Simple**: The LES parser is fairly simple, despite its relatively large feature set. The parser does not build or rely on symbol tables, and the grammar is context-free (IIUC) and static (unlike some research languages, it does not allow you to define new syntax).
 
-![A prototype programming language called MPL, using LES as its syntax](LESv2inVisualStudio.png)
+![](LESv2inVisualStudio.png)
+_A prototype language called MPL, with LES as the parser_
 
 Comments & stuff
 ----------------
