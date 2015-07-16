@@ -67,6 +67,57 @@ The C# code, in turn, looks like this when printed as LES code:
 
 For a full grammar of LES, see the [grammar file](https://github.com/qwertie/LoycCore/blob/master/Loyc.Syntax/LES/LesParserGrammar.les). This document defines LES in a less formal manner. The specification is in beta, not finalized.
 
+### LES for configuration files ###
+
+As a superset of JSON, LES is useful for configuration files. LES is more compact and flexible than JSON and XML:
+
+~~~XML
+<owner name="John Smith">
+    <address city="Calgary" prov="Alberta" country="CA", address="123 Fake St"/>
+    <vehicle make="Ford" model="Pinto" year="1978" insurerId="1"/>
+    <vehicle make="Toyota" model="Prius" year="2014" insurerId="1"/>
+</owner>
+<insurer name="Vehicle Insurance Kings" id="1">
+    <address city="Calgary" prov="Alberta" country="CA", address="123 Fake St"/>
+    <phone type="unknown">(403) 555-1234</phone>
+</insurer>
+~~~
+~~~JSON
+{
+    "owners": [{
+        "name": "John Smith",
+        "addresses": [
+            { "city": "Calgary", "prov": "Alberta", "country": "CA", "address": "123 Fake St" }
+        ],
+        "vehicles": [
+            ["Ford", "Pinto", 1978, {"insurerId": 1}]
+            ["Toyota", "Prius", 2014, {"insurerId": 1}]
+        ]
+    }],
+    "insurers": [
+        {   "name": "Vehicle Insurance Kings", "id": "1", 
+            "addresses": [
+                { "city": "Calgary", "prov": "Alberta", "country": "CA", "address": "321 Plausible Ave" }
+            ],
+            "phones": [
+                { "type": "unknown", "number": "(403) 555-1234" }
+            ],
+        }
+    ],
+~~~
+~~~LES
+// One of several possible syntaxes
+owner "John Smith" {
+    address(city="Calgary", prov="Alberta", country="CA", address="123 Fake St");
+    vehicle("Ford", "Pinto", 1978, insurerId=1);
+    vehicle("Toyota", "Prius", 2014, insurerId=1);
+};
+insurer "Vehicle Insurance Kings"[id=1] {
+    address(city="Calgary", prov="Alberta", country="CA", address="321 Plausible Ave");
+    phone("(403) 555-1234", type=unknown);
+};
+~~~
+
 ## Design goals ##
 
 * **Concision**: LES is not XML! It should not be weighed down by its own syntax.
@@ -125,9 +176,10 @@ LES supports the following kinds of subexpressions:
 - **Prefix operators**: Most infix operators can also be used as prefix operators; the precedence of a prefix operator is not related to the infix operator of the same name (e.g. `x * -y - -z` is parsed as `(x * (-y)) - (-z)`).
 - **Suffix operators**: LES supports the C prefix/suffix operators `++` and `--` and any other operators surrounded by `+` or `-`, e.g. `+++` and `-<>-` can act as prefix or suffix operators.
 - **Parenthesized expressions and tuples**. You can, of course, use parentheses `(...)` for grouping, to override the natural precedence of operators. Tuples are supported too, but each item in a tuple must be separated by semicolons rather than commas as in most languages (there are two reasons for this, explained below under '[Subtleties](#subtleties)'). Tuples represent calls to the identifier `#tuple`. Empty parentheses `()` are a synonym for `#tuple()`, `(foo;)` parses as `#tuple(foo)` and both `(A; B)` and `(A; B;)` produce the same syntax tree as `#tuple(A, B)`.
+- **Lists**: LES supports JSON-style `[lists, in, square, brackets]`. As with argument lists, semicolons are permitted as a terminator, but one must be consistent about whether comma or semicolon is used as a separator.
 - **Bracket lookup**: Typically used for array indexing or map lookup. A bracket expression `L[A, B]` is parsed into a call to ``@`_[]` ``, specifically ``@`_[]`(L, A, B)``.
 - **Generics**: The most popular notation for generics, `Foo<T>`, is highly ambiguous, so LES uses generic notation invented for [D](http://dlang.org), which involves exclamation marks: `List!T` or `List!(T)` are both parsed into `#of(List, T)`. When parentheses are used, the binary `!` operator works differently than most other operators. It is actually an N-ary operator: it puts the left-hand side in a list of length 1, then parses the contents of `(...)` as if it were an argument list, appending the arguments to the list. For example, `Foo!(a,b,c)` is parsed into `#of(Foo, a, b, c)`. Please note that `Foo!X.Y` is parsed like `(Foo!X).Y`.
-- **Braced blocks**: A list of statements in braces is parsed into a call to ``@`{}` ``. The grammar inside a braced block `{...}` is identical to that of a grouping or tuple expression `(...)`: a list of expressions separated, or terminated, by semicolons. It makes no difference whether the final expression is followed by a semicolon (`{X}` and `{X;}` both mean ``@`{}`(X)``). Empty statements are permitted; they are parsed into ```@`` ```(e.g. `{;;}` is equivalent to ```{ @``; @``; }```.
+- **Braced blocks**: A list of statements in braces is parsed into a call to ``@`{}` ``. The grammar inside a braced block `{...}` is identical to that of a list expression `[...]`: a list of expressions separated by commas or terminated by semicolons.It makes no difference whether the final expression is followed by a semicolon (`{X}` and `{X;}` both mean ``@`{}`(X)``). Empty statements are permitted; they are parsed into ```@`` ```(e.g. `{;;}` is equivalent to ```{ @``; @``; }```.
 
 Here is a typical LES subexpression, showing that braced blocks can be embedded in expressions:
 
@@ -168,13 +220,13 @@ Every list of expressions in LES is a list of "top-level" expressions (whether i
 ### Attributes ###
 
 ~~~C#
-avgSpeed = ([miles] 0.25) / ([seconds] 2.68);
+avgSpeed = (@[miles] 0.25) / (@[seconds] 2.68);
 ~~~
 
 Every node in a Loyc tree conceptually has an _attribute list_, which is a "side channel" for storing additional information. Every top-level expression can begin with a single list of attributes enclosed in `[square brackets]`; the contents of the square brackets are parsed the same way as an argument list. For example, in
 
 ~~~C#
-[Foo(), X + 1] ++X;
+@[Foo(), X + 1] ++X;
 ~~~
 
 Two attributes, `Foo()` and `X + 1`, are attached to the prefix expression `++X`.
@@ -188,11 +240,11 @@ After the optional square brackets there is (an LL(2) decision between)
 
 In LLLPG notation, we might write the grammar of a superexpression as:
 
-    rule SuperExpr @[
-        TT.ID Expr Particle*
-    ];
+    rule SuperExpr @{
+        TT.ID Expr AfterParticle*
+    };
 
-In other words, it starts with an identifier, followed an expression, followed by zero or more "Particles", where a `Particle` is an identifier, or something in braces, or something in parentheses that is preceded by a space, or a literal.
+In other words, it starts with an identifier, followed an expression, followed by zero or more "AfterParticles", where an `AfterParticle` is an identifier, or something in braces, or something in parentheses that is preceded by a space, or a literal.
 
 For example, this LES code contains six superexpressions:
 
@@ -385,8 +437,9 @@ LES supports the following kinds of literals:
 * Characters, e.g. `'a'` or `'\n'`. Characters are Unicode, but under .NET, characters are limited to 16 bits. Hopefully proper 21-bit Unicode characters can be supported somehow, someday.
 * Strings, e.g. `"é"` or `"ĉheap"`. LES does not support C# `@"verbatim"` strings; instead, it supports triple-quoted strings using either `'''three single quotes'''` or `"""three double quotes"""`.
 * Symbols, e.g. `@@foo` or ``@@`BAM!` `` (see below)
+* Token literals (optional): a token literal is an `@{ at sign, followed by a tree of tokens in braces }`. This optional feature is used to store domain-specific languages such as [LLLPG](http://www.codeproject.com/Articles/664785/A-New-Parser-Generator-for-Csharp) inside LES files. LES parsers are not required to support token literals.
 
-There is no literal notation for arrays or tuples (note that a tuple such as `(1; "two")` is not a "literal"; it is a Loyc tree that some programming languages may or may not interpret as a tuple.) More literal types will probably be added in the future (such as unlimited-size integers, 8-bit and 16-bit ints, byte array literals).
+There is no literal notation for lists or tuples (note that a tuple such as `(1; "two")` is not a "literal"; it is a Loyc tree that some programming languages may or may not interpret as a tuple.) More literal types will probably be added in the future (such as unlimited-size integers, 8-bit and 16-bit ints, byte array literals).
 
 A few languages, including Ruby and LISP, have a symbol data type; symbols are singleton strings, and they are implemented by the `Symbol` class in [Loyc.Essentials](https://github.com/qwertie/LoycCore/wiki/Loyc.Essentials). Symbols have a performance advantage over strings in many cases. The advantage of symbols is that you never have to compare the _contents_ of two Symbols. Since each `Symbol` is unique, two `Symbol` references are equal if and only if they point to the same heap object. [[Loyc.Essentials]] allows derived classes of `Symbol` and "private" symbol pools, but LES supports only global symbols. Symbols are a [useful alternative to enums](http://www.codeproject.com/Articles/34753/Symbols-as-extensible-enums).
 
@@ -456,6 +509,8 @@ Subtleties
 If an expression uses parentheses for grouping, this fact is encoded in the tree by attaching a `#trivia_inParens` attribute, unless there is a `'['` token after the opening `(`. Thus, for example, the parser produces the same result for `2 * (x+1)` and `2 * ([#trivia_inParens] x + 1)`. Similarly, the parser produces the same result for `2 * x + 1` and `([] 2 * x) + 1`.
 
 The C# Loyc tree implementation reserves 8 "style" bits, intended for tracking other [style distinctions](http://loyc.net/doc/code/namespaceLoyc_1_1Syntax.html#abc3eedb6b204244ecdfdfeacb1d433b8) such as the difference between `11` and `0xB`, and the difference between `2 + 2` and `@+(2, 2)`. These bits are the only mutable state in an [LNode](http://loyc.net/doc/code/classLoyc_1_1Syntax_1_1LNode.html).
+
+Style bits also indicate whether commas or semicolons are used as a separator/terminator in argument lists, braced blocks and lists in square brackets. The current implementation sets `BaseStyle = NodeStyle.Statement` if and only if semicolons are used.
 
 ### Comma vs semicolon ###
 
