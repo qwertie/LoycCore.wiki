@@ -63,8 +63,6 @@ The C# code, in turn, looks like this when printed as LES code:
     });
 ~~~
 
-![](LesExample.png)
-
 For a full grammar of LES, see the [grammar file](https://github.com/qwertie/LoycCore/blob/master/Loyc.Syntax/LES/LesParserGrammar.les). This document defines LES in a less formal manner. The specification is in beta, not finalized.
 
 ### LES for configuration files ###
@@ -143,7 +141,7 @@ but you'd need a separate expression parser, too.
 * **Light on parenthesis**: Less Shift-9ing and Shift-0ing for Less [RSI](https://en.wikipedia.org/wiki/Repetitive_strain_injury).
 * **Simplicity**: the parser should be as simple as possible while meeting the above goals.
 
-![](LesSyntaxHighlighting.png)
+![](LESv2inVisualStudio.png)
 
 Comments & stuff
 ----------------
