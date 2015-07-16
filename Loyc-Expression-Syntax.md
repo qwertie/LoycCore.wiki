@@ -5,7 +5,7 @@ LES is a C-like language with `{braced blocks}` and expressions that end in semi
 Here is an example of LES code:
 
 ~~~C#
-    [#static] 
+    @[#static] 
     fn factorial(x::int)::int {
       var result = 1;
       for (; x > 1; x--) {
@@ -18,7 +18,7 @@ Here is an example of LES code:
 The above code uses a feature called "superexpressions" to make it more readable. The same code can be written without superexpressions as 
 
 ~~~C#
-    [#static]
+    @[#static]
     fn(factorial(x::int)::int, {
       var(result = 1);
       for((; x > 1; x--), { result *= x });
@@ -29,7 +29,7 @@ The above code uses a feature called "superexpressions" to make it more readable
 Or it can be written in "pure prefix notation", which uses `@identifiers-with-at-signs` instead of infix operators:
 
 ~~~C#
-    [#static]
+    @[#static]
     fn(@::(factorial(@::(x,int)),int), @`{}`(
       var(@=(result, 1)),
       for(#tuple(@``, @>(x, 1), @suf--(x)), @`{}`(@*=(result, x)));
@@ -56,7 +56,7 @@ It will be transformed into the following Enhanced C# code:
 The C# code, in turn, looks like this when printed as LES code:
 
 ~~~C#
-    [#static] #fn(#int32, factorial, #(#int32 `#var` x), {
+    @[#static] #fn(#int32, factorial, #(#int32 `#var` x), {
         #var(@``, result = 1);
         #for(@``, x > 1, x --, result *= x);
         #return(result);
@@ -65,7 +65,7 @@ The C# code, in turn, looks like this when printed as LES code:
 
 ![](LesExample.png)
 
-A full grammar of LES is provided separately. This document defines LES in a less formal manner. The specification is in beta, not finalized.
+For a full grammar of LES, see the [grammar file](https://github.com/qwertie/LoycCore/blob/master/Loyc.Syntax/LES/LesParserGrammar.les). This document defines LES in a less formal manner. The specification is in beta, not finalized.
 
 ## Design goals ##
 
