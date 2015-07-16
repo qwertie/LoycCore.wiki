@@ -63,7 +63,7 @@ The C# code, in turn, looks like this when printed as LES code:
     });
 ~~~
 
-For a full grammar of LES, see the [grammar file](https://github.com/qwertie/LoycCore/blob/master/Loyc.Syntax/LES/LesParserGrammar.les). This document defines LES in a less formal manner. The specification is in beta, not finalized.
+A complete grammar of LES has not yet been published; the [current grammar](https://github.com/qwertie/LoycCore/blob/master/Loyc.Syntax/LES/LesParserGrammar.les) isn't fully cleaned up. This document defines LES in a less formal manner. The specification is in beta, not finalized.
 
 ### LES for configuration files ###
 
