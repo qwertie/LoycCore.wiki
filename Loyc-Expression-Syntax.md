@@ -131,7 +131,7 @@ is not only ugly when expressed as XML:
 
     <if condition="$Folder.Length &lt;= 255">...</if> 
 
-but you'd need a separate expression parser, too. In fact, if you can't move away from XML for some reason, LES is still useful to serve as an expression syntax in scenarios like this.
+but you'd need a separate expression parser, too. In fact, if migrating away from XML isn't an option, LES is still useful to serve as an expression syntax in scenarios like this.
 
 ## Design goals ##
 
