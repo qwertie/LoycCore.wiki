@@ -183,7 +183,7 @@ LES supports the following kinds of subexpressions:
 - **Prefix operators**: Most infix operators can also be used as prefix operators; the precedence of a prefix operator is not related to the infix operator of the same name (e.g. `x * -y - -z` is parsed as `(x * (-y)) - (-z)`).
 - **Suffix operators**: LES supports the C prefix/suffix operators `++` and `--` and any other operators surrounded by `+` or `-`, e.g. `+++` and `-<>-` can act as prefix or suffix operators.
 - **Parenthesized expressions and tuples**. You can, of course, use parentheses `(...)` for grouping, to override the natural precedence of operators. Tuples are supported too, but each item in a tuple must be separated by semicolons rather than commas as in most languages (there are two reasons for this, explained below under '[Subtleties](#subtleties)'). Tuples represent calls to the identifier `#tuple`. Empty parentheses `()` are a synonym for `#tuple()`, `(foo;)` parses as `#tuple(foo)` and both `(A; B)` and `(A; B;)` produce the same syntax tree as `#tuple(A, B)`.
-- **Lists**: LES supports JSON-style `[lists, in, square, brackets]`. As with argument lists, semicolons are permitted as a terminator, but one must be consistent about whether comma or semicolon is used as a separator.
+- **Lists**: LES supports JSON-style `[lists, in, square, brackets]` as a call to ``@`[]` ``. As with argument lists, semicolons are permitted as a terminator, but one must be consistent about whether comma or semicolon is used as a separator.
 - **Bracket lookup**: Typically used for array indexing or map lookup. A bracket expression `L[A, B]` is parsed into a call to ``@`_[]` ``, specifically ``@`_[]`(L, A, B)``.
 - **Generics**: The most popular notation for generics, `Foo<T>`, is highly ambiguous, so LES uses generic notation invented for [D](http://dlang.org), which involves exclamation marks: `List!T` or `List!(T)` are both parsed into `#of(List, T)`. When parentheses are used, the binary `!` operator works differently than most other operators. It is actually an N-ary operator: it puts the left-hand side in a list of length 1, then parses the contents of `(...)` as if it were an argument list, appending the arguments to the list. For example, `Foo!(a,b,c)` is parsed into `#of(Foo, a, b, c)`. Please note that `Foo!X.Y` is parsed like `(Foo!X).Y`.
 - **Braced blocks**: A list of statements in braces is parsed into a call to ``@`{}` ``. The grammar inside a braced block `{...}` is identical to that of a list expression `[...]`: a list of expressions separated by commas or terminated by semicolons.It makes no difference whether the final expression is followed by a semicolon (`{X}` and `{X;}` both mean ``@`{}`(X)``). Empty statements are permitted; they are parsed into ```@`` ```(e.g. `{;;}` is equivalent to ```{ @``; @``; }```.
@@ -564,6 +564,15 @@ There are no special spacing rules that involve `'['` or `'{'`.
 
 TODO: explain how `x * | y + z` parses as `x * (| (y + z))`, examine suffix operator behavior.
 
+### JSON compatibility ###
+
+LESv2 was made JSON-compatible with three changes:
+
+1. By using `@[...]` instead of `[...]` for attributes (token literals were changed from `@[...]` to `@{...}`; note that using `@(...)` for attributes would not have clashed with token literals, but I felt it would be better to use `@[...]` because `[]` does not require the shift key, and token literals are a more obscure feature.)
+2. Allow ',' as a separator inside `{braces}`
+3. Introduce `[JSON, style, lists]`
+
+Although LES supports JSON syntactically, the structure of the tree produced by the LES parser is different from that produced by a JSON parser. In particular, LES has no concept of "dictionaries" or "objects", so a "dictionary" like `{"a":"A", "b":"B"}` really means ``@`{}`(@:("a","A"), @:("b","B"))``, i.e. each pair is represented by a call to the binary colon operator.
 
 Using LES in .NET
 -----------------
