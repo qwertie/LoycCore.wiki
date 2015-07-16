@@ -73,12 +73,12 @@ As a superset of JSON, LES is useful for configuration files. LES is more compac
 <?xml version="1.0"?>
 <root>
   <owner name="John Smith">
-    <address city="Calgary" prov="Alberta" country="CA", address="123 Fake St"/>
+    <address address="123 Fake St" city="Calgary" prov="Alberta" country="CA"/>
     <vehicle make="Ford" model="Pinto" year="1978" insurerId="1"/>
     <vehicle make="Toyota" model="Prius" year="2014" insurerId="1"/>
   </owner>
   <insurer name="Vehicle Insurance Kings" id="1">
-    <address city="Calgary" prov="Alberta" country="CA", address="321 True Ave"/>
+    <address address="321 True Ave" city="Calgary" prov="Alberta" country="CA"/>
     <phone type="unknown">(403) 555-1234</phone>
     <phone type="tollfree">(800) 573-8941</phone>
   </insurer>
@@ -89,7 +89,7 @@ As a superset of JSON, LES is useful for configuration files. LES is more compac
   "owners": [{
     "name": "John Smith",
     "addresses": [
-      { "city": "Calgary", "prov": "Alberta", "country": "CA", "address": "123 Fake St" }
+      { "address": "123 Fake St", "city": "Calgary", "prov": "Alberta", "country": "CA" }
     ],
     "vehicles": [
       ["Ford", "Pinto", 1978, {"insurerId": 1}]
@@ -99,7 +99,7 @@ As a superset of JSON, LES is useful for configuration files. LES is more compac
   "insurers": [
     { "name": "Vehicle Insurance Kings", "id": "1", 
       "addresses": [
-        { "city": "Calgary", "prov": "Alberta", "country": "CA", "address": "321 True Ave" }
+        { "address": "321 True Ave", "city": "Calgary", "prov": "Alberta", "country": "CA" }
       ],
       "phones": [
         { "type": "unknown",  "number": "(403) 555-1234" },
@@ -112,12 +112,12 @@ As a superset of JSON, LES is useful for configuration files. LES is more compac
 ~~~JS
 // One of several possible choices of LES syntax
 owner "John Smith" {
-    address(city="Calgary", prov="Alberta", country="CA", address="123 Fake St");
+    address("123 Fake St", city="Calgary", prov="Alberta", country="CA");
     vehicle("Ford", "Pinto", 1978, insurerId=1);
     vehicle("Toyota", "Prius", 2014, insurerId=1);
 };
 insurer "Vehicle Insurance Kings"[id=1] {
-    address(city="Calgary", prov="Alberta", country="CA", address="321 True Ave");
+    address("321 True Ave", city="Calgary", prov="Alberta", country="CA");
     phone("(403) 555-2341", type=unknown);
     phone("(800) 573-8941", type=tollfree);
 };
