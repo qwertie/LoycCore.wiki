@@ -566,11 +566,12 @@ TODO: explain how `x * | y + z` parses as `x * (| (y + z))`, examine suffix oper
 
 ### JSON compatibility ###
 
-LESv2 was made JSON-compatible with three changes:
+LESv2 was made JSON-compatible via four changes to LES:
 
-1. By using `@[...]` instead of `[...]` for attributes (token literals were changed from `@[...]` to `@{...}`; note that using `@(...)` for attributes would not have clashed with token literals, but I felt it would be better to use `@[...]` because `[]` does not require the shift key, and token literals are a more obscure feature.)
-2. Allow ',' as a separator inside `{braces}`
-3. Introduce `[JSON, style, lists]`
+1. Allow `','` as a separator inside `{braces}`
+2. Introduce `[JSON, style, lists]`
+3. Use `@[...]` instead of `[...]` for attributes (token literals were changed from `@[...]` to `@{...}`; note that using `@(...)` for attributes would not have clashed with token literals, but I felt it would be better to use `@[...]` because `[]` does not require the shift key, and token literals are a more obscure feature.)
+4. Do not give an error message for big integers (larger than can fit in 64 bits) _(incomplete)_
 
 Although LES supports JSON syntactically, the structure of the tree produced by the LES parser is different from that produced by a JSON parser. In particular, LES has no concept of "dictionaries" or "objects", so a "dictionary" like `{"a":"A", "b":"B"}` really means ``@`{}`(@:("a","A"), @:("b","B"))``, i.e. each pair is represented by a call to the binary colon operator.
 
