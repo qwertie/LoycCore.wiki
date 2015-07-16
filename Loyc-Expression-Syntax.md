@@ -105,7 +105,7 @@ As a superset of JSON, LES is useful for configuration files. LES is more compac
         }
     ],
 ~~~
-~~~LES
+~~~JS
 // One of several possible syntaxes
 owner "John Smith" {
     address(city="Calgary", prov="Alberta", country="CA", address="123 Fake St");
