@@ -78,7 +78,7 @@ As a superset of JSON, LES is useful for configuration files. LES is more compac
     <vehicle make="Toyota" model="Prius" year="2014" insurerId="1"/>
 </owner>
 <insurer name="Vehicle Insurance Kings" id="1">
-    <address city="Calgary" prov="Alberta" country="CA", address="123 Fake St"/>
+    <address city="Calgary" prov="Alberta" country="CA", address="321 True Ave"/>
     <phone type="unknown">(403) 555-1234</phone>
 </insurer>
 ~~~
@@ -97,7 +97,7 @@ As a superset of JSON, LES is useful for configuration files. LES is more compac
     "insurers": [
         {   "name": "Vehicle Insurance Kings", "id": "1", 
             "addresses": [
-                { "city": "Calgary", "prov": "Alberta", "country": "CA", "address": "321 Plausible Ave" }
+                { "city": "Calgary", "prov": "Alberta", "country": "CA", "address": "321 True Ave" }
             ],
             "phones": [
                 { "type": "unknown", "number": "(403) 555-1234" }
@@ -113,7 +113,7 @@ owner "John Smith" {
     vehicle("Toyota", "Prius", 2014, insurerId=1);
 };
 insurer "Vehicle Insurance Kings"[id=1] {
-    address(city="Calgary", prov="Alberta", country="CA", address="321 Plausible Ave");
+    address(city="Calgary", prov="Alberta", country="CA", address="321 True Ave");
     phone("(403) 555-1234", type=unknown);
 };
 ~~~
