@@ -41,7 +41,7 @@ The last form most closely reflects the "real" structure of the code. After read
 
     #importMacros(LeMP.Prelude.Les);
 
-It will be transformed into the following Enhanced C# code:
+It will be transformed into the following C# code:
 
 ~~~C#
     static int factorial(int x)
