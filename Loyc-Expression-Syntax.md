@@ -41,7 +41,7 @@ The last form most closely reflects the "real" structure of the code. After read
 
     #importMacros(LeMP.Prelude.Les);
 
-It will be transformed into the following Enhanced C# code:
+It will be transformed into the following C# code:
 
 ~~~C#
     static int factorial(int x)
@@ -63,9 +63,7 @@ The C# code, in turn, looks like this when printed as LES code:
     });
 ~~~
 
-![](LesExample.png)
-
-For a full grammar of LES, see the [grammar file](https://github.com/qwertie/LoycCore/blob/master/Loyc.Syntax/LES/LesParserGrammar.les). This document defines LES in a less formal manner. The specification is in beta, not finalized.
+A complete grammar of LES has not yet been published; the [current grammar](https://github.com/qwertie/LoycCore/blob/master/Loyc.Syntax/LES/LesParserGrammar.les) isn't fully cleaned up. This document defines LES in a less formal manner. The specification is in beta, not finalized.
 
 ### LES for configuration files ###
 
@@ -141,9 +139,9 @@ but you'd need a separate expression parser, too.
 * **Familiarity**: LES should resemble popular languages, especially C/C++/Java.
 * **Utility**: although LES can represent syntax trees from any language, its syntax should be powerful enough to be the basis for a general-purpose language.
 * **Light on parenthesis**: Less Shift-9ing and Shift-0ing for Less [RSI](https://en.wikipedia.org/wiki/Repetitive_strain_injury).
-* **Simplicity**: the parser should be as simple as possible while meeting the above goals.
+* **Simplicity**: The parser should be as simple as possible while meeting the above goals. Despite its flexibility, the parser recognizes only a fixed syntax, and does not build or use symbol tables.
 
-![](LesSyntaxHighlighting.png)
+![](LESv2inVisualStudio.png)
 
 Comments & stuff
 ----------------
