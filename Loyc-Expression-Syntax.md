@@ -123,15 +123,15 @@ insurer "Vehicle Insurance Kings"[id=1] {
 };
 ~~~
 
-LES works even better for configuration files that contain data that is "code-like" (e.g. conditions, queries, and commands). XML and JSON often require separate parsers for code-like data; for example, 
-
-    <if condition="$Folder.Length &lt;= 255">...</if> 
-
-is not only ugly compared to the LES equivalent
+LES works even better for configuration files that contain data that is "code-like" (e.g. conditions, queries, and commands). XML and JSON often require separate parsers for code-like data; for example, the LES code
 
     if $Folder.Length <= 255 {...};
 
-but you'd need a separate expression parser, too.
+is not only ugly when expressed as XML:
+
+    <if condition="$Folder.Length &lt;= 255">...</if> 
+
+but you'd need a separate expression parser, too. In fact, if you can't move away from XML for some reason, LES is still useful to serve as an expression syntax in scenarios like this.
 
 ## Design goals ##
 
