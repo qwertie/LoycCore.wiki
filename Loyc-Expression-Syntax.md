@@ -133,13 +133,13 @@ is not only ugly when expressed as XML:
 
 but you'd need a separate expression parser, too. In fact, if migrating away from XML isn't an option, LES is still useful to serve as an expression syntax in scenarios like this.
 
-## Design goals ##
+## LES is... ##
 
-* **Concision**: LES is not XML! It should not be weighed down by its own syntax.
-* **Familiarity**: LES should resemble popular languages, especially C/C++/Java.
-* **Utility**: although LES can represent syntax trees from any language, its syntax should be powerful enough to be the basis for a general-purpose language.
+* **Concise**: Unlike XML, LES is not weighed down by its own syntax.
+* **Familiar**: LES resembles popular languages, especially C/C++/Java.
+* **Versatile**: Although originally designed as an interchange format for syntax trees, LES also works well as a format for configuration files, or as the basis for DSLs (domain-specific language), general-purpose languages or programming language prototypes.
 * **Light on parenthesis**: Less Shift-9ing and Shift-0ing for Less [RSI](https://en.wikipedia.org/wiki/Repetitive_strain_injury).
-* **Simplicity**: The parser should be as simple as possible while meeting the above goals. Despite its flexibility, the parser recognizes only a fixed syntax, and does not build or use symbol tables.
+* **Simple**: The LES parser is fairly simple, despite its relatively large feature set. The parser does not build or rely on symbol tables, and the grammar is context-free (IIUC) and static (unlike some research languages, it does not allow you to define new syntax).
 
 ![](LESv2inVisualStudio.png)
 
