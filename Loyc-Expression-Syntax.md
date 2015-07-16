@@ -125,7 +125,7 @@ insurer "Vehicle Insurance Kings"[id=1] {
 };
 ~~~
 
-LES works even better for configuration files that contain data that is "code-like" (e.g. queries, commands and conditional constructs in build systems, ). XML and JSON often require separate parsers for code-like data; for example, 
+LES works even better for configuration files that contain data that is "code-like" (e.g. conditions, queries, and commands). XML and JSON often require separate parsers for code-like data; for example, 
 
     <condition expr="$Folder.Length &lt;= 255">... 
 
@@ -133,7 +133,7 @@ is not only ugly compared to the LES equivalent
 
     if $Folder.Length <= 255 {...};
 
-but you'd need a special expression parser, too.
+but you'd need a separate expression parser, too.
 
 ## Design goals ##
 
