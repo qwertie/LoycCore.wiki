@@ -395,6 +395,8 @@ Syntax highlighting can visually distinguish superexpressions from normal expres
 
 ![](LesMissingSemicolons.png)
 
+The syntax highlighter could also color the continuators themselves (such as `else`) in blue, although mine currently doesn't.
+
 Precedence rules
 ----------------
 
