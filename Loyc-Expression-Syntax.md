@@ -223,7 +223,8 @@ Top-level expressions
 An LES file consists of a list of statements (i.e. top-level expressions) that are separated or terminated by semicolons (`;`), as if the file were enclosed in curly braces. It would be possible to allow either `;` or `,` as a separator, but requiring semicolons allows the parser to catch certain mistakes earlier, without relying on indentation or newlines to choose error messages. For example, without this rule, the error on line 1 would not be detected until the end:
 
 ~~~C#
-foo(2 * (x = y + z), 0 // line 1
+foo(2 * (x = y + z), z // line 1
+y++;
 if happy { 
   Smile(); 
 } else { 
