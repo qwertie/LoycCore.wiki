@@ -88,7 +88,7 @@ As a superset of JSON, LES is useful for configuration files. LES is more compac
 {
   "owners": [{
     "name": "John Smith",
-    "address": { "address": "123 Fake St", "city": "Calgary", "prov": "Alberta", "country": "CA" }
+    "address": { "address": "123 Fake St", "city": "Calgary", "prov": "Alberta", "country": "CA" },
     "vehicles": [
       ["Ford", "Pinto", 1978, {"insurerId": 1}]
       ["Toyota", "Prius", 2014, {"insurerId": 1}]
