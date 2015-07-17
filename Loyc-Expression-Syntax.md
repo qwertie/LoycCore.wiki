@@ -135,7 +135,7 @@ but you'd need a separate expression parser, too. In fact, if migrating away fro
 * **Familiar**: LES resembles popular languages, especially C/C++/Java.
 * **Versatile**: Although originally designed as an interchange format for syntax trees, LES also works well as a format for configuration files, or as the basis for DSLs (domain-specific languages), general-purpose languages or programming language prototypes.
 * **Light on parenthesis**: Less Shift-9ing and Shift-0ing for Less [RSI](https://en.wikipedia.org/wiki/Repetitive_strain_injury).
-* **Simple**: The LES parser is fairly simple, despite its relatively large feature set. The parser does not build or rely on symbol tables, and the grammar is context-free (IIUC) and static (unlike some research languages, it does not allow you to define new syntax).
+* **Simple**: The LES parser is fairly simple, despite its relatively large feature set. The parser does not build or rely on symbol tables, and the grammar is context-free and static. Unlike some research languages, it does not allow you to define new syntax, which has the advantage that you can always copy and paste an LES expression between different files without causing a syntax error.
 
 ![](LESv2inVisualStudio.png)
 _A prototype language called MPL, with LES as the parser_
