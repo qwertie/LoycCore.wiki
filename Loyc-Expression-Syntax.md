@@ -557,7 +557,7 @@ TODO: explain how `x * | y + z` parses as `x * (| (y + z))`, examine suffix oper
 
 Currently, `!` is treated as having the same precedence as `.`, so that `A.B!C.D` parses like `((A.B)!C).D`. It has been proposed that this be changed so that `A.B!C.D` parses like `(A.(B!C)).D`.
 
-The question is, is `C` meant to be a type parameter of "just" `B`, or is it a type parameter of `A.B`? Perhaps it is just a matter of taste, and doesn't really matter. But I checked the Roslyn C# compiler and noticed that they chose the former interpretation (`A.B<C>.D` has the structure `(A.(B<C>)).D`); since this compiler was built from scratch by people who had already written a C# compiler earlier, I'm guessing that this was a deliberate rather than arbitrary decision. Comments welcome.
+The question is, is `C` meant to be a type parameter of "just" `B`, or is it a type parameter of `A.B`? Perhaps it is just a matter of taste, and doesn't really matter. But I checked the Roslyn C# compiler and noticed that they chose the former interpretation (`A.B<C>.D` has the structure `(A.(B<C>)).D`); since this compiler was built from scratch by people who had already written a C# compiler earlier, I'm guessing that this was a deliberate rather than arbitrary decision. Comments welcome (create an Issue).
 
 ### JSON compatibility ###
 
