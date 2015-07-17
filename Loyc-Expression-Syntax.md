@@ -485,17 +485,7 @@ In addition, after a newline, indentation is ignored insofar as it matches the i
        };
     };
 
-The words "Usage" and "Options" are indented by two spaces. This is compatible with dot-space notation, so the following version is exactly equivalent:
-
-    namespace Frobulator {
-    .  def PrintHelp() {
-    .  .  Console.WriteLine("""
-    .  .    Usage: Frobulate <filename> <options>...
-    .  .    Options:
-    .  .      --blobify: Blobifies the frobulator.
-    .  .      --help: Show this text again.""");
-    .  };
-    };
+The words "Usage" and "Options" are indented by (only) two spaces.
 
 I decided that I wanted all the string types to support any string whatsoever. In particular, I wanted it to be possible to store `"'''\r\"\"\""` as a triple-quoted string. Therefore, I decided to support escape sequences inside triple-quoted strings, but the sequences have a different format (with an additional forward slash). The following escape sequences are supported:
 
