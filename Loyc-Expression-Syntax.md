@@ -220,10 +220,10 @@ which means `(@.(@.(System, Console), WriteLine))("Hello")`.
 Top-level expressions
 ---------------------
 
-An LES file consists of a list of statements (i.e. top-level expressions) that are separated or terminated by semicolons (`;`). It would be possible to allow either `;` or `,` as a separator, but requiring semicolons (or at least, consistent use of `,` or `;` in a list) allows the parser to sometimes catch mistakes earlier, without relying on indentation or newlines to choose error messages. For example, without this rule, the error on line 1 would not be detected until the end:
+An LES file consists of a list of statements (i.e. top-level expressions) that are separated or terminated by semicolons (`;`). It would be possible to allow either `;` or `,` as a separator, but requiring semicolons (or at least, consistent use of `,` or `;` in a list) allows the parser to sometimes detect mistakes earlier, without relying on indentation or newlines to choose error messages. For example, without this rule, the error on line 1 would not be detected until the end:
 
 ~~~C#
-foo(2 * (x = y + z), z // line 1
+foo(2 * (x = y + z), // line 1
 y++;
 if happy { 
   Smile(); 
@@ -243,10 +243,10 @@ avgSpeed = (@[miles] 0.25) / (@[seconds] 2.68);
 Every node in a Loyc tree conceptually has an _attribute list_, which is a "side channel" for storing additional information. Every top-level expression can begin with a single list of attributes enclosed in `[square brackets]`; the contents of the square brackets are parsed the same way as an argument list. For example, in
 
 ~~~C#
-@[Foo(), X + 1] ++X;
+@[#mutating, X + 1] ++X;
 ~~~
 
-Two attributes, `Foo()` and `X + 1`, are attached to the prefix expression `++X`.
+Two attributes, `#mutating` and `X + 1`, are attached to the prefix expression `++X`.
 
 After the optional square brackets there is (an LL(2) decision between)
 
@@ -255,7 +255,7 @@ After the optional square brackets there is (an LL(2) decision between)
 
 ### Superexpressions ###
 
-In LLLPG notation, we might write the grammar of a superexpression as:
+In [LLLPG](http://www.codeproject.com/Articles/664785/A-New-Parser-Generator-for-Csharp) notation, we might write the grammar of a superexpression as:
 
     rule SuperExpr @{
         TT.ID Expr AfterParticle*
@@ -382,27 +382,18 @@ while (x < 100) { x *= 2; }
 return x; // No parse error
 ~~~
 
-There are two main ways to mitigate this lack-of-an-error:
+To mitigate this issue, if a particle of a superexpression is a braced block followed by an identifier, then the parser will produce an error message unless either
 
-**1. Front-end processing**: when you write LES code you have some kind of _reason_ to do so - usually you're going to feed the code into a compiler or other tool (e.g. [LeMP](https://github.com/qwertie/Loyc/wiki/LeMP)) after you've written it. Also, superexpressions are designed for a very specific purpose: to simulate constructs like `while` loops and `function` definitions.
+1. It's a "special" identifier that starts with `@`.
+2. The identifier is on a whitelist of "continuators". The default whitelist has 7 items: `else`, `catch`, `finally`, `where`, `and`, `or`, `in`. The common continuator `while` (as in `do { stmt } while (cond)`) is intentionally missing from the whitelist, since `while` can also mark the _beginning_ of a statement. However, the tentative version of the rule doesn't actually require you to write `do { stmt } @while (cond)` because the initial braced block doesn't count as a _particle_ (it's a normal expression), so the identifier that follows it need not be a continuator.
 
-That means that whatever software receives the Loyc tree produced by the LES parser knows it is expecting to see a `while` loop with two arguments, an `if` statement with 2 or 4 arguments (`if(expr, {...})` or `if(expr, {...}, else, {...})`), and so forth.
+The whitelist can be customized, but this is meant to affect only the decision about whether to print error messages, not parsing behavior; I suspect it is better if parsing behavior is consistent, so the parser should continue to treat input like `if expr {...} return 0;` as a single statement, despite printing an error. An LES parser could offer an option to split the statement in such a case (or indeed, whenever an error is detected soon after a closing brace), but I propose that this behavior be opt-in.
 
-The symptom of a missing semicolon is a call that receives too many arguments. Therefore, the software that receives a superexpression with too many arguments can assume, if the earlier arguments look reasonable, that a missing comma or semicolon is to blame, and report something like "expected end of statement" at the first unexpected argument:
+The symptom of a missing semicolon will be a call that receives too many arguments.
 
-~~~JS
-    while (c) { 
-      c = F(); 
-    }
-    return 0; 
-//  ^^^^^^ while loop: expected end-of-statement (did you forget a ';'?)
-~~~
-
-**2. Syntax highlighting**: coloring can visually distinguish superexpressions from normal expressions and function calls (supported in Visual Studio):
+Syntax highlighting can visually distinguish superexpressions from normal expressions and function calls (supported in Visual Studio), which can indicate this error. Notice, in the following example, that two of the `return` statements and one of the `function` statements are colored in black rather than blue. Sure enough, in each case there was a missing semicolon on the previous line.
 
 ![](LesMissingSemicolons.png)
-
-In this example there are three missing semicolons, but only one of them is a syntax error (you'll get an error after the `strlen` function). The other two—after the `for` loop and after the `while` loop—are not errors, but they cause the `return` "keyword" to be shown in a different color (in this case, black rather than blue).
 
 Precedence rules
 ----------------
@@ -448,7 +439,7 @@ LES supports the following kinds of literals:
 * 64-bit unsigned integers, e.g. `1234uL`
 * Double-precision floats, e.g. `18.0` or `18d`
 * Single-precision floats, e.g. `18.0f` or `18f`. Hex literals are also supported, e.g. `0xABp12` or `0x0.Cp0`
-* Booleans: `@true` and `@false`
+* Booleans: `@true` and `@false` (note: ``@`true` `` and ``@`false` `` are treated as identifiers, not literals).
 * Void: `@void` (refers to `@void.Value` in Loyc.Essentials.dll)
 * _null_, denoted `@null`, which (in the context of .NET) has no data type.
 * Characters, e.g. `'a'` or `'\n'`. Characters are Unicode, but under .NET, characters are limited to 16 bits. Hopefully proper 21-bit Unicode characters can be supported somehow, someday.
