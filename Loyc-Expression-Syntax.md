@@ -381,7 +381,7 @@ return x; // No parse error
 To mitigate this issue, if a particle of a superexpression is a braced block followed by an identifier, then the parser will produce an error message unless either
 
 1. It's a "special" identifier that starts with `@`.
-2. The identifier is on a whitelist of "continuators". The default whitelist has these items: `else`, `catch`, `finally`, `where`, `and`, `or`. The common continuator `while` (as in `do { stmt } while (cond)`) is intentionally missing from the whitelist, since `while` can also mark the _beginning_ of a statement. However, the tentative version of the rule doesn't actually require you to write `do { stmt } @while (cond)` because the initial braced block doesn't count as a _particle_ (it's a normal expression), so the identifier that follows it need not be a continuator.
+2. The identifier is on a whitelist of "continuators". The default whitelist has these items: `else`, `catch`, `finally`, `where`, `and`, `or`, `to`. The common continuator `while` (as in `do { stmt } while (cond)`) is intentionally missing from the whitelist, since `while` can also mark the _beginning_ of a statement. However, the tentative version of the rule doesn't actually require you to write `do { stmt } @while (cond)` because the initial braced block doesn't count as a _particle_ (it's a normal expression), so the identifier that follows it need not be a continuator.
 
 The whitelist can be customized, but this is meant to affect only the decision about whether to print error messages, not parsing behavior; I suspect it is better if parsing behavior is consistent, so the parser should continue to treat input like `if expr {...} return 0;` as a single statement, despite printing an error. An LES parser could offer an option to split the statement in such a case (or indeed, whenever an error is detected soon after a closing brace), but I propose that this behavior be opt-in.
 
@@ -392,6 +392,8 @@ Syntax highlighting can visually distinguish superexpressions from normal expres
 ![](LesMissingSemicolons.png)
 
 The syntax highlighter could also color the continuators themselves (such as `else`) in blue, although mine currently doesn't.
+
+Note: currently, a superexpression that ends with a `{braced particle}` still requires a semicolon afterward. If the whitelist were fixed, we could remove the requirement to add this semicolon. However, this issue can be considered later and implemented in a mostly-backward-compatible way.
 
 Precedence rules
 ----------------
