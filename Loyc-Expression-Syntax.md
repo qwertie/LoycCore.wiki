@@ -531,12 +531,12 @@ There are two reasons why elements of a tuple must be separated by semicolons in
 
 The grammar of superexpressions overlaps that of subexpressions, because many infix operators can also be prefix operators; in case of ambiguity, normal expressions win. For example, `X * Y` could be parsed as a superexpression meaning `X(*Y)`, but this does not happen, because normal expressions take priority.
 
-The subexpression grammar of LES is [LL(1)](https://en.wikipedia.org/wiki/LL_grammar), if superexpressions are omitted, except that additional error checks are required. LES with superexpressions is "augmented" LL(2). The grammar must be augmented with additional logic because a plain BNF grammar is ambiguous:
+The grammar of LES is [LL(2)](https://en.wikipedia.org/wiki/LL_grammar), except that the grammar must be augmented with additional logic because a plain BNF grammar does not describe LES completely:
 
 - Subexpressions require prioritization over superexpressions to disambiguate the two.
-- In an LL(k) parser, specialized code is needed to distinguish "plain" parens `(X+Y)` from tuples like `(X+Y;)` without resorting to unlimited lookahead.
+- In an LL(k) parser, special code is needed to distinguish "plain" parens `(X+Y)` from tuples like `(X+Y;)` without resorting to unlimited lookahead.
 - Error checking code is required to detect illegal mixing of `,` and `;`, as in `F(X + 1; Y + 1, Z + 1)`
-- Traditional LL(1) parsers require a separate rule and terminal (token type) for each precedence level. The LES parser could work this way in theory, with a multitude of different rules and token types, but since there are more than 20 precedence levels, the traditional approach is quite unwieldy. It is much simpler to use the "semantic predicate" feature of a parser generator to collapse all precedence levels into a single rule, and collapse all operators of a particular category (infix, prefix/infix, prefix/suffix) into a single token type.
+- Traditional LL(k) parsers require a separate rule and operator token for each precedence level. The LES parser could work this way in theory, with a multitude of different rules and token types, but since there are more than 20 precedence levels, the traditional approach is quite unwieldy. It is much simpler to use the "semantic predicate" feature of a parser generator to collapse all precedence levels into a single rule, and collapse all operators of a particular category (infix, prefix/infix, prefix/suffix) into a single token type.
 
 ### The spacing rule ###
 
