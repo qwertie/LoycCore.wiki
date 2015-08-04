@@ -353,6 +353,12 @@ Note that both of these statements are legal and have virtually the same meaning
 
 The only difference is that, in the second case, `x` is considered to be inside parentheses (i.e. `Foo (x)` is equivalent to `Foo((x))`, see '[Subtleties](#subtleties)').
 
+In case you _really_ want to have spaces between a function name and its argument list, you are allowed to put an `@` sign before a function's argument list, which allows the space before the `(` to be eliminated, e.g.
+
+    OpenConnection(database);
+    WriteData    @(database);
+    Close        @(database);
+
 ### Forgotten semicolons ###
 
 LES was actually redesigned to reduce the space of valid superexpressions, so that in most cases, the parser would give a syntax error if there is a missing semicolon after closing braces. For example, a statement like `minOrMax = if (max) Max() else Min();` used to be legal, and no longer is, which allows mistakes like the following to be detected without analyzing newlines or indentation:
