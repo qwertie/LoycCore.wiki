@@ -353,7 +353,7 @@ Note that both of these statements are legal and have virtually the same meaning
 
 The only difference is that, in the second case, `x` is considered to be inside parentheses (i.e. `Foo (x)` is equivalent to `Foo((x))`, see '[Subtleties](#subtleties)').
 
-In case you _really_ want to have spaces between a function name and its argument list, you are allowed to put an `@` sign before a function's argument list, which allows the space before the `(` to be eliminated, e.g.
+In case you _really_ want to have spaces between a function name and its argument list, you are allowed to put an `@` sign before a function's argument list, in order to eliminate the space before `(`, e.g.
 
     OpenConnection(database);
     WriteData    @(database);
