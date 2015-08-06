@@ -516,6 +516,8 @@ The C# Loyc tree implementation reserves 8 "style" bits, intended for tracking o
 
 Style bits also indicate whether commas or semicolons are used as a separator/terminator in argument lists, braced blocks and lists in square brackets. The current implementation sets `BaseStyle = NodeStyle.Statement` on the call as a whole, if and only if semicolons are used.
 
+**Note**: it is being considered whether to rename `#trivia_inParens` to just `#inParens`. This depends on the question of whether parentheses should be considered "trivia" (fully discardable information, like comments) or not.
+
 ### Comma vs semicolon ###
 
 There is a slight semantic difference between `,` and `;`; a comma is always treated as a _separator_, while a semicolon is a _separator or terminator_. That is, `{ A; B }` and `{ A; B; }` both count as two statements. In contrast, while `F(A, B)` counts as two arguments, `F(A, B,)` counts as three (the third one is missing, and ```@`` ``` is inserted as a placeholder in the syntax tree). And while ',' is almost always used to separate arguments (parameters) in an argument list, `;` is also allowed, in case the programmer has a stylistic reason to want to use it; `F(A; B;)` counts as two arguments, not three. Semicolons and commas cannot be mixed in the same context; `F(A; B, C)` is an error.
