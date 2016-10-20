@@ -1,4 +1,4 @@
-I seem to be drawn to creating general-purpose data structures; most of these data structures can be found in this assembly. Out of all these, my favorite data structure is the persistent hashtables, although I didn't write an article about them yet.
+I seem to be drawn to creating general-purpose data structures; most of these data structures can be found in this assembly. Out of all these, my favorite data structure is the persistent hash-trees (essentially hashtables)
 
 - VLists: see http://www.codeproject.com/Articles/26171/VList-data-structures-in-C
     - `FVList<T>`, `RVList<T>`, `FWList<T>`, `RWList<T>`
